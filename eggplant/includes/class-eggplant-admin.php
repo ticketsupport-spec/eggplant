@@ -12,6 +12,7 @@ class Eggplant_Admin {
   public function __construct() {
     add_action( 'admin_menu',            array( $this, 'add_menus' ) );
     add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+    add_action( 'admin_post_eggplant_delete_booking', array( $this, 'handle_delete_booking' ) );
 
     // AJAX handlers for admin actions.
     add_action( 'wp_ajax_eggplant_admin_add_slot',    array( $this, 'ajax_add_slot' ) );
@@ -521,9 +522,13 @@ class Eggplant_Admin {
   public function page_bookings(): void {
     $bookings    = Eggplant_DB::get_all_bookings();
     $floor_names = Eggplant_Floor_Calendar::booking_floor_names();
+    $message     = isset( $_GET['eggplant_message'] ) ? sanitize_text_field( wp_unslash( $_GET['eggplant_message'] ) ) : '';
     ?>
     <div class="wrap eg-admin">
       <h1><?php esc_html_e( 'Booking Requests', 'eggplant' ); ?></h1>
+      <?php if ( $message ) : ?>
+        <div class="notice notice-info is-dismissible"><p><?php echo esc_html( $message ); ?></p></div>
+      <?php endif; ?>
       <p class="description"><?php esc_html_e( 'Approving a request automatically books the requested floor(s) on the Floor Calendar as a PRIVATE EVENT (if all requested floors are still free). Declining it frees those floors again.', 'eggplant' ); ?></p>
       <?php if ( empty( $bookings ) ) : ?>
         <p><?php esc_html_e( 'No booking requests yet.', 'eggplant' ); ?></p>
@@ -542,6 +547,7 @@ class Eggplant_Admin {
             <th><?php esc_html_e( 'Message', 'eggplant' ); ?></th>
             <th><?php esc_html_e( 'Status', 'eggplant' ); ?></th>
             <th><?php esc_html_e( 'Reply', 'eggplant' ); ?></th>
+            <th><?php esc_html_e( 'Actions', 'eggplant' ); ?></th>
           </tr>
         </thead>
         <tbody>
@@ -579,6 +585,14 @@ class Eggplant_Admin {
                 <span class="eg-booking-reply-result" role="status" aria-live="polite"></span>
               </form>
             </td>
+            <td data-label="<?php esc_attr_e( 'Actions', 'eggplant' ); ?>">
+              <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Delete this booking request? Its linked Floor Calendar booking will also be removed.', 'eggplant' ) ) ); ?>);">
+                <input type="hidden" name="action" value="eggplant_delete_booking">
+                <input type="hidden" name="booking_id" value="<?php echo esc_attr( $booking['id'] ); ?>">
+                <?php wp_nonce_field( 'eggplant_delete_booking_' . $booking['id'], 'eggplant_delete_booking_nonce' ); ?>
+                <button type="submit" class="button button-link-delete"><?php esc_html_e( 'Delete', 'eggplant' ); ?></button>
+              </form>
+            </td>
           </tr>
           <?php endforeach; ?>
         </tbody>
@@ -586,6 +600,38 @@ class Eggplant_Admin {
       <?php endif; ?>
     </div>
     <?php
+  }
+
+  /**
+   * Delete a booking request and its linked Floor Calendar booking.
+   */
+  public function handle_delete_booking(): void {
+    if ( ! current_user_can( 'manage_options' ) ) {
+      wp_die( esc_html__( 'You are not allowed to delete booking requests.', 'eggplant' ) );
+    }
+
+    $booking_id = absint( $_POST['booking_id'] ?? 0 );
+    check_admin_referer( 'eggplant_delete_booking_' . $booking_id, 'eggplant_delete_booking_nonce' );
+
+    $booking = Eggplant_DB::get_booking( $booking_id );
+    if ( ! $booking ) {
+      $message = __( 'Booking request not found.', 'eggplant' );
+    } elseif ( ! Eggplant_DB::delete_booking( $booking_id ) ) {
+      $message = __( 'The booking request could not be deleted.', 'eggplant' );
+    } elseif ( ! Eggplant_Floor_Calendar::delete_for_booking( $booking_id ) ) {
+      $message = __( 'Booking request deleted, but its Floor Calendar booking could not be removed.', 'eggplant' );
+    } else {
+      $message = __( 'Booking request deleted.', 'eggplant' );
+    }
+
+    wp_safe_redirect(
+      add_query_arg(
+        'eggplant_message',
+        $message,
+        admin_url( 'admin.php?page=eggplant-bookings' )
+      )
+    );
+    exit;
   }
 
   // ------------------------------------------------------------------ page: operations

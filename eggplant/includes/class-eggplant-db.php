@@ -342,6 +342,21 @@ class Eggplant_DB {
   }
 
   /**
+   * Delete a booking request.
+   *
+   * @param int $id
+   */
+  public static function delete_booking( int $id ): bool {
+    global $wpdb;
+    $result = $wpdb->delete(
+      $wpdb->prefix . 'eggplant_bookings',
+      array( 'id' => $id ),
+      array( '%d' )
+    );
+    return false !== $result;
+  }
+
+  /**
    * Update a booking status.
    *
    * @param int    $id
