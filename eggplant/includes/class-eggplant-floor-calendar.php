@@ -266,9 +266,9 @@ class Eggplant_Floor_Calendar {
     return false !== $wpdb->delete( self::table(), array( 'day_date' => $date, 'floor' => $floor ), array( '%s', '%s' ) );
   }
 
-  public static function delete_for_booking( int $booking_id ): void {
+  public static function delete_for_booking( int $booking_id ): bool {
     global $wpdb;
-    $wpdb->delete( self::table(), array( 'booking_id' => $booking_id, 'status' => 'booked' ), array( '%d', '%s' ) );
+    return false !== $wpdb->delete( self::table(), array( 'booking_id' => $booking_id, 'status' => 'booked' ), array( '%d', '%s' ) );
   }
 
   /**
