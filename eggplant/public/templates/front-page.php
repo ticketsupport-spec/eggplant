@@ -91,10 +91,11 @@ $staff_clock_url    = $settings['staff_clock_url'] ?? '';
 $box_office_url     = $settings['box_office_url'] ?? '';
 $ticket_scanner_url = $settings['ticket_scanner_url'] ?? '';
 $pos_url            = $settings['pos_url'] ?? '';
-if ( current_user_can( 'manage_options' ) && ( $staff_tasks_url || $staff_clock_url || $box_office_url || $ticket_scanner_url || $pos_url ) ) :
+if ( current_user_can( 'manage_options' ) ) :
 ?>
 <div class="eg-admin-links" role="navigation" aria-label="<?php esc_attr_e( 'Staff quick links', 'eggplant' ); ?>">
   <span class="eg-admin-links__label"><?php esc_html_e( 'Staff:', 'eggplant' ); ?></span>
+  <a href="<?php echo esc_url( admin_url( 'admin.php?page=eggplant-bookings' ) ); ?>" class="eg-admin-links__link"><?php esc_html_e( 'Booking Requests', 'eggplant' ); ?></a>
   <?php if ( $staff_tasks_url ) : ?>
     <a href="<?php echo esc_url( $staff_tasks_url ); ?>" class="eg-admin-links__link"><?php esc_html_e( 'Operational Tasks', 'eggplant' ); ?></a>
   <?php endif; ?>
