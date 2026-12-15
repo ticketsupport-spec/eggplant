@@ -4,9 +4,15 @@
  */
 
 /* ── Reset & base ── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body:not(.wp-admin), body:not(.wp-admin) *, body:not(.wp-admin) *::before, body:not(.wp-admin) *::after,
+.eg-availability-admin, .eg-availability-admin *, .eg-availability-admin *::before, .eg-availability-admin *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body {
+html:not(.wp-toolbar) {
+  min-height: 100%;
+  background: var(--eg-bg, #000);
+}
+
+body:not(.wp-admin) {
   min-height: 100%;
   background: var(--eg-bg, #000);
   color: var(--eg-text, #f1faee);
@@ -15,8 +21,18 @@ html, body {
   line-height: 1.6;
 }
 
-a { color: var(--eg-primary, #e63946); text-decoration: none; }
-a:hover { text-decoration: underline; }
+body:not(.wp-admin) a, .eg-availability-admin a { color: var(--eg-primary, #e63946); text-decoration: none; }
+body:not(.wp-admin) a:hover, .eg-availability-admin a:hover { text-decoration: underline; }
+
+.eg-availability-admin {
+  background: var(--eg-bg, #000);
+  color: var(--eg-text, #f1faee);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  padding: 1.5rem;
+}
+.eg-availability-admin > p { margin-bottom: 1rem; }
 
 /* ── Utility ── */
 .eg-container {

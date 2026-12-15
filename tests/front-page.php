@@ -46,6 +46,7 @@ function expect( bool $condition, string $message ): void {
 $booking_link = 'href="https://example.test/wordpress/wp-admin/admin.php?page=eggplant-bookings" class="eg-admin-links__link">Booking Requests</a>';
 $admin_page = render_front_page( true, array() );
 expect( false !== strpos( $admin_page, $booking_link ), 'Admin should see the booking link even without configured quick links.' );
+expect( false !== strpos( $admin_page, 'admin.php?page=eggplant-availability' ), 'Admin should see the availability calendar link.' );
 
 $settings = array( 'staff_tasks_url' => 'https://example.test/tasks' );
 $admin_page = render_front_page( true, $settings );

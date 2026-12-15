@@ -30,6 +30,7 @@ class Eggplant_Floor_Calendar {
     add_action( 'wp_ajax_eggplant_fc_save_day',   array( __CLASS__, 'ajax_save_day' ) );
     add_action( 'wp_ajax_eggplant_fc_clear_day',  array( __CLASS__, 'ajax_clear_day' ) );
     add_action( 'wp_ajax_eggplant_fc_bulk',       array( __CLASS__, 'ajax_bulk' ) );
+    add_action( 'wp_ajax_eggplant_fc_toggle_availability', array( __CLASS__, 'ajax_toggle_availability' ) );
   }
 
   // ------------------------------------------------------------------ helpers
@@ -373,9 +374,32 @@ class Eggplant_Floor_Calendar {
       'eggplant-floor-calendar',
       array( __CLASS__, 'render_admin_page' )
     );
+    add_submenu_page(
+      'eggplant',
+      __( 'Availability Calendar', 'eggplant' ),
+      __( 'Availability Calendar', 'eggplant' ),
+      'manage_options',
+      'eggplant-availability',
+      array( __CLASS__, 'render_availability_page' )
+    );
   }
 
   public static function enqueue_admin_assets( string $hook ): void {
+    if ( 'event-portal_page_eggplant-availability' === $hook ) {
+      wp_enqueue_style( 'eggplant-frontend', EGGPLANT_PLUGIN_URL . 'public/css/frontend.css', array(), EGGPLANT_VERSION );
+      wp_add_inline_style( 'eggplant-frontend', Eggplant_Frontend::build_dynamic_css( Eggplant_Settings::get_all() ) );
+      wp_enqueue_script( 'eggplant-frontend', EGGPLANT_PLUGIN_URL . 'public/js/frontend.js', array( 'jquery' ), EGGPLANT_VERSION, true );
+      wp_localize_script( 'eggplant-frontend', 'EggplantData', array(
+        'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
+        'nonce'         => wp_create_nonce( 'eggplant_nonce' ),
+        'adminNonce'    => wp_create_nonce( 'eggplant_admin_nonce' ),
+        'manageAvailability' => true,
+        'floors'        => self::floor_names(),
+        'bookingFloors' => self::booking_floor_names(),
+        'today'         => current_time( 'Y-m-d' ),
+      ) );
+      return;
+    }
     if ( ! in_array( $hook, array( 'event-portal_page_eggplant-floor-calendar', 'event-portal_page_eggplant-slots' ), true ) ) {
       return;
     }
@@ -397,6 +421,23 @@ class Eggplant_Floor_Calendar {
       'readOnly' => 'event-portal_page_eggplant-slots' === $hook,
       'slotsUrl' => admin_url( 'admin.php?page=eggplant-slots' ),
     ) );
+  }
+
+  public static function render_availability_page(): void {
+    if ( ! current_user_can( 'manage_options' ) ) {
+      wp_die( esc_html__( 'Unauthorized', 'eggplant' ) );
+    }
+    $floors = self::floor_names();
+    $settings = Eggplant_Settings::get_all();
+    $settings['show_booking_form'] = false;
+    ?>
+    <div class="wrap eg-availability-admin">
+      <p><?php esc_html_e( 'Click an available or unavailable floor to toggle its availability. Bookings and time-slot reservations must be managed separately.', 'eggplant' ); ?></p>
+      <p id="eg-availability-message" role="status" aria-live="polite"></p>
+      <?php include EGGPLANT_PLUGIN_DIR . 'public/templates/calendar.php'; ?>
+      <?php include EGGPLANT_PLUGIN_DIR . 'public/templates/event-modal.php'; ?>
+    </div>
+    <?php
   }
 
   public static function render_admin_page( bool $read_only = false ): void {
@@ -576,6 +617,33 @@ class Eggplant_Floor_Calendar {
     if ( ! current_user_can( 'manage_options' ) ) {
       wp_send_json_error( 'Unauthorized', 403 );
     }
+  }
+
+  public static function ajax_toggle_availability(): void {
+    self::verify_admin_request();
+    $date = sanitize_text_field( wp_unslash( $_POST['date'] ?? '' ) );
+    $floor = sanitize_key( wp_unslash( $_POST['floor'] ?? '' ) );
+    $expected = sanitize_key( wp_unslash( $_POST['expected'] ?? '' ) );
+    if ( ! self::is_valid_date( $date ) || $date < current_time( 'Y-m-d' ) || ! in_array( $floor, self::FLOORS, true ) || ! in_array( $expected, array( 'available', 'blocked' ), true ) ) {
+      wp_send_json_error( __( 'Invalid date, floor, or availability.', 'eggplant' ) );
+    }
+
+    if ( 'available' === $expected ) {
+      if ( ! self::save_day( $date, $floor, array( 'status' => 'blocked' ), true ) ) {
+        wp_send_json_error( __( 'This floor is no longer available. Refresh and try again.', 'eggplant' ) );
+      }
+    } else {
+      $row = self::get_day( $date, $floor );
+      if ( ! $row || 'blocked' !== $row['status'] || isset( self::get_slot_days( $date, $date )[ $date . '|' . $floor ] ) ) {
+        wp_send_json_error( __( 'This floor cannot be released here. Manage bookings or time slots separately.', 'eggplant' ) );
+      }
+      global $wpdb;
+      $deleted = $wpdb->delete( self::table(), array( 'id' => (int) $row['id'], 'status' => 'blocked' ), array( '%d', '%s' ) );
+      if ( 1 !== $deleted ) {
+        wp_send_json_error( __( 'Could not change availability. Refresh and try again.', 'eggplant' ) );
+      }
+    }
+    wp_send_json_success();
   }
 
   public static function ajax_get_month(): void {

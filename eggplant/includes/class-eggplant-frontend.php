@@ -77,7 +77,7 @@ class Eggplant_Frontend {
     );
 
     // Inline dynamic CSS driven by settings.
-    $dynamic_css = $this->build_dynamic_css( $settings );
+    $dynamic_css = self::build_dynamic_css( $settings );
     wp_add_inline_style( 'eggplant-frontend', $dynamic_css );
 
     wp_enqueue_script(
@@ -126,7 +126,7 @@ class Eggplant_Frontend {
    * @param array<string,mixed> $settings
    * @return string
    */
-  private function build_dynamic_css( array $settings ): string {
+  public static function build_dynamic_css( array $settings ): string {
     $bg        = esc_attr( $settings['bg_color']        ?? '#000000' );
     $primary   = esc_attr( $settings['primary_color']   ?? '#e63946' );
     $secondary = esc_attr( $settings['secondary_color'] ?? '#457b9d' );
