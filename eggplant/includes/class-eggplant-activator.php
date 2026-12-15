@@ -68,6 +68,7 @@ class Eggplant_Activator {
     // Carousel events table
     $sql_events = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}eggplant_events (
       id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      source_slot_id BIGINT UNSIGNED NULL,
       title       VARCHAR(255) NOT NULL DEFAULT '',
       description TEXT,
       image_url   TEXT,
@@ -81,7 +82,8 @@ class Eggplant_Activator {
       scanner_slug            VARCHAR(100) DEFAULT '',
       created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (id),
-      KEY active (active)
+      KEY active (active),
+      UNIQUE KEY source_slot_id (source_slot_id)
     ) $charset_collate;";
 
     // Booking requests table
@@ -423,6 +425,7 @@ class Eggplant_Activator {
     self::ensure_column( 'eggplant_time_slots', 'visibility', "VARCHAR(10) NOT NULL DEFAULT 'private'" );
     self::ensure_column( 'eggplant_time_slots', 'image_url', 'TEXT' );
     self::ensure_column( 'eggplant_time_slots', 'notes', 'TEXT' );
+    self::ensure_column( 'eggplant_events', 'source_slot_id', 'BIGINT UNSIGNED NULL UNIQUE' );
     dbDelta( $sql_tasks );
     if ( defined( 'WP_DEBUG' ) && WP_DEBUG && ! empty( $wpdb->last_error ) ) {
       error_log( 'Eggplant dbDelta error (eggplant_tasks): ' . $wpdb->last_error );

@@ -49,6 +49,7 @@ class Slot_Test_DB {
   public $prefix = 'wp_';
   public $insert_id = 0;
   public $pdo;
+  public $fail_events = false;
 
   public function __construct() {
     $this->pdo = new PDO( 'sqlite::memory:' );
@@ -85,6 +86,7 @@ class Slot_Test_DB {
   public function esc_like( string $value ): string { return addcslashes( $value, '_%\\' ); }
 
   public function insert( string $table, array $data, array $formats ) {
+    if ( $this->fail_events && 'wp_eggplant_events' === $table ) return false;
     $sql = 'INSERT INTO ' . $table . ' (' . implode( ',', array_keys( $data ) ) . ') VALUES ('
       . implode( ',', array_fill( 0, count( $data ), '?' ) ) . ')';
     $ok = $this->pdo->prepare( $sql )->execute( array_values( $data ) );
@@ -93,6 +95,7 @@ class Slot_Test_DB {
   }
 
   public function update( string $table, array $data, array $where, array $formats, array $where_formats ) {
+    if ( $this->fail_events && 'wp_eggplant_events' === $table ) return false;
     $set = implode( ',', array_map( static function ( $key ) { return $key . ' = ?'; }, array_keys( $data ) ) );
     $condition = implode( ' AND ', array_map( static function ( $key ) { return $key . ' = ?'; }, array_keys( $where ) ) );
     $stmt = $this->pdo->prepare( "UPDATE $table SET $set WHERE $condition" );
@@ -317,4 +320,65 @@ $html = ob_get_clean();
 expect( false !== strpos( $html, "Bring &lt;chairs&gt; &amp; tables.\nSecond line." ), 'Saved notes must be HTML-escaped in the admin list.' );
 expect( request( $admin, 'ajax_update_slot', array_merge( $edited_public, array( 'notes' => '' ) ) )->success, 'Administrators must be able to clear notes.' );
 expect( '' === Eggplant_DB::get_slot( $public_id )['notes'], 'Cleared notes must remain empty when reloaded.' );
+
+$wpdb->query( "CREATE TABLE wp_eggplant_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, source_slot_id INTEGER NULL UNIQUE,
+  title TEXT, description TEXT, image_url TEXT, link_url TEXT, start_date TEXT,
+  end_date TEXT, sort_order INTEGER, active INTEGER
+)" );
+$ad_slot = array_merge( $public_slot, array(
+  'visibility' => 'private', 'notes' => 'CONFIDENTIAL REQUEST', 'add_event' => '1',
+) );
+$created = request( $admin, 'ajax_add_slot', $ad_slot );
+expect( $created->success, 'Opting in when adding must create an advertisement.' );
+$ad_slot_id = (int) $created->data['id'];
+$events = Eggplant_DB::get_all_events();
+expect( 1 === count( $events ), 'Adding with the checkbox must create exactly one advertisement.' );
+$ad = $events[0];
+expect( $ad['title'] === $ad_slot['label'] && $ad['image_url'] === $ad_slot['image_url']
+  && $ad['start_date'] === $ad_slot['slot_date'] && $ad['end_date'] === $ad_slot['slot_date'],
+  'Advertisements must copy the label, image and date.' );
+expect( false !== strpos( $ad['description'], '18:30 - 23:30' )
+  && false !== strpos( $ad['description'], 'Both Floors' )
+  && false === strpos( json_encode( $ad ), 'CONFIDENTIAL' ), 'Advertisements must copy times/floor, never internal notes.' );
+Eggplant_DB::update_event( (int) $ad['id'], array_merge( $ad, array(
+  'link_url' => 'https://example.com/tickets', 'sort_order' => 5, 'active' => 0,
+) ) );
+expect( request( $admin, 'ajax_update_slot', array_merge( $ad_slot, array(
+  'id' => $ad_slot_id, 'label' => 'Changed title', 'image_url' => '', 'slot_date' => '2026-11-21',
+) ) )->success, 'Editing with the checkbox must refresh the advertisement.' );
+$events = Eggplant_DB::get_all_events();
+expect( 1 === count( $events ) && 'Changed title' === $events[0]['title']
+  && '' === $events[0]['image_url'] && '2026-11-21' === $events[0]['start_date'],
+  'Repeated opt-ins must update, not duplicate, the advertisement.' );
+expect( 'https://example.com/tickets' === $events[0]['link_url'] && 5 === (int) $events[0]['sort_order']
+  && 0 === (int) $events[0]['active'], 'Refreshing must preserve ad-only settings.' );
+expect( request( $admin, 'ajax_update_slot', array_merge( $ad_slot, array(
+  'id' => $ad_slot_id, 'label' => 'Slot only', 'add_event' => '0',
+) ) )->success, 'Unchecked editing must save the slot normally.' );
+expect( 'Changed title' === Eggplant_DB::get_all_events()[0]['title'], 'Unchecked edits must leave the ad unchanged.' );
+expect( request( $admin, 'ajax_update_slot', array( 'id' => $ad_slot_id, 'add_event' => '1' ) )->success,
+  'The row button must refresh from the saved slot.' );
+expect( 'Slot only' === Eggplant_DB::get_all_events()[0]['title'], 'The row button must use saved information.' );
+Eggplant_DB::delete_event( (int) $ad['id'] );
+expect( request( $admin, 'ajax_update_slot', array( 'id' => $ad_slot_id, 'add_event' => '1' ) )->success
+  && 1 === count( Eggplant_DB::get_all_events() ), 'A deleted advertisement must be recreatable.' );
+$slot_test_is_admin = false;
+expect( ! request( $admin, 'ajax_update_slot', array( 'id' => $ad_slot_id, 'add_event' => '1' ) )->success,
+  'Only administrators may use the row button.' );
+$slot_test_is_admin = true;
+expect( ! request( $admin, 'ajax_update_slot', array( 'id' => 999, 'add_event' => '1' ) )->success,
+  'Missing slots must not create advertisements.' );
+$wpdb->fail_events = true;
+$failed = request( $admin, 'ajax_add_slot', $ad_slot );
+expect( ! $failed->success && isset( $failed->data['slot_id'] )
+  && Eggplant_DB::get_slot( (int) $failed->data['slot_id'] ), 'Ad failures must explicitly report the saved slot ID for safe retries.' );
+$wpdb->fail_events = false;
+expect( request( $admin, 'ajax_update_slot', array( 'id' => $failed->data['slot_id'], 'add_event' => '1' ) )->success,
+  'Failed advertisement creation must be retryable without adding another slot.' );
+ob_start();
+$admin->page_slots();
+$html = ob_get_clean();
+expect( false !== strpos( $html, 'id="eg-slot-add-event"' ) && false !== strpos( $html, 'eg-slot-add-event" data-id=' ),
+  'The add/edit form and every saved row must expose the advertisement controls.' );
 echo "Time-slot regressions passed.\n";
