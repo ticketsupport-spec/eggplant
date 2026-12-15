@@ -80,7 +80,7 @@ if ( current_user_can( 'manage_options' ) ) :
 <main class="eg-main" id="eg-main">
   <div class="eg-container">
   <?php if ( 'home' === $view ) : ?>
-    <section class="eg-hero" aria-labelledby="eg-home-title">
+    <section class="eg-hero<?php echo ! empty( $settings['header_image_url'] ) ? ' eg-hero--with-image' : ''; ?>" aria-labelledby="eg-home-title">
       <?php if ( ! empty( $settings['header_image_url'] ) ) : ?>
         <img class="eg-hero__image" src="<?php echo esc_url( $settings['header_image_url'] ); ?>" alt="" fetchpriority="high">
       <?php endif; ?>

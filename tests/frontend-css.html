@@ -18,7 +18,15 @@
   <div class="eg-availability-admin">
     <div class="eg-calendar__day eg-day--floors"></div>
   </div>
+  <div class="eg-portal-page">
+    <section class="eg-hero eg-hero--with-image">
+      <img class="eg-hero__image" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==">
+      <div class="eg-hero__content"><h1>A long venue name</h1><p class="eg-hero__intro">Welcome to the venue</p></div>
+    </section>
+    <section class="eg-hero"><div class="eg-hero__content"><h1>No image</h1></div></section>
+  </div>
   <pre id="result"></pre>
+  <pre id="hero-result"></pre>
   <script>
     const failures = [];
     function check(selector, property, expected) {
@@ -33,6 +41,27 @@
     check('.eg-calendar__day', 'paddingTop', mobile ? '2px' : '4px');
     check('.eg-booking-section', 'paddingTop', mobile ? '19.2px' : '32px');
     check('.eg-front-info a', 'color', 'rgb(69, 123, 157)');
+
+    const hero = document.querySelector('.eg-hero--with-image');
+    const image = hero.querySelector('.eg-hero__image');
+    const content = hero.querySelector('.eg-hero__content');
+    const heroRect = hero.getBoundingClientRect();
+    const imageRect = image.getBoundingClientRect();
+    const contentRect = content.getBoundingClientRect();
+    const smallHero = matchMedia('(max-width: 700px)').matches;
+    const heroFailures = [];
+    if (getComputedStyle(image).maskImage === 'none') heroFailures.push('Hero image should fade into the background.');
+    if (smallHero) {
+      if (Math.abs(imageRect.width - heroRect.width) > 2 || imageRect.bottom > contentRect.top + parseFloat(getComputedStyle(content).paddingTop) + 2) {
+        heroFailures.push('On small screens the image should be above the hero text.');
+      }
+    } else if (imageRect.left < heroRect.left + heroRect.width * .4 || contentRect.right > heroRect.left + heroRect.width * .6) {
+      heroFailures.push('On wide screens the image should be on the right, with text on the left.');
+    }
+    if (getComputedStyle(document.querySelector('.eg-hero:not(.eg-hero--with-image) .eg-hero__content')).paddingTop !== '0px') {
+      heroFailures.push('A hero without an image should not reserve space for one.');
+    }
+    document.getElementById('hero-result').textContent = heroFailures.length ? heroFailures.join('\n') : 'Hero CSS tests passed.';
 
     document.body.className = 'wp-admin';
     check('.eg-availability-admin', 'paddingTop', '24px');
