@@ -851,6 +851,25 @@ class Eggplant_Admin {
               <td><input type="text" name="portal_title" value="<?php echo esc_attr( $settings['portal_title'] ); ?>" class="regular-text"></td>
             </tr>
             <tr>
+              <th><label for="eg-portal-title-font"><?php esc_html_e( 'Website Name Font', 'eggplant' ); ?></label></th>
+              <td>
+                <select id="eg-portal-title-font" name="portal_title_font">
+                  <?php foreach ( Eggplant_Settings::portal_title_font_options() as $font_key => $font ) : ?>
+                    <option value="<?php echo esc_attr( $font_key ); ?>" <?php selected( $settings['portal_title_font'], $font_key ); ?>><?php echo esc_html( $font['label'] ); ?></option>
+                  <?php endforeach; ?>
+                </select>
+                <p class="description"><?php esc_html_e( 'Changes the portal name in the header and homepage hero.', 'eggplant' ); ?></p>
+              </td>
+            </tr>
+            <tr>
+              <th><label for="eg-home-tagline"><?php esc_html_e( 'Homepage Tagline', 'eggplant' ); ?></label></th>
+              <td><input type="text" id="eg-home-tagline" name="home_tagline" value="<?php echo esc_attr( $settings['home_tagline'] ); ?>" class="regular-text"></td>
+            </tr>
+            <tr>
+              <th><label for="eg-home-intro"><?php esc_html_e( 'Homepage Intro', 'eggplant' ); ?></label></th>
+              <td><input type="text" id="eg-home-intro" name="home_intro" value="<?php echo esc_attr( $settings['home_intro'] ); ?>" class="regular-text"></td>
+            </tr>
+            <tr>
               <th><label for="eg-header-image"><?php esc_html_e( 'Homepage Header Image', 'eggplant' ); ?></label></th>
               <td>
                 <input type="url" id="eg-header-image" name="header_image_url" value="<?php echo esc_attr( $settings['header_image_url'] ); ?>" class="regular-text">
@@ -987,6 +1006,11 @@ class Eggplant_Admin {
     $data = array();
 
     $data['portal_title']      = sanitize_text_field( wp_unslash( $_POST['portal_title']      ?? '' ) );
+    $font_options              = Eggplant_Settings::portal_title_font_options();
+    $font_key                  = sanitize_key( wp_unslash( $_POST['portal_title_font'] ?? 'georgia' ) );
+    $data['portal_title_font'] = isset( $font_options[ $font_key ] ) ? $font_key : 'georgia';
+    $data['home_tagline']      = sanitize_text_field( wp_unslash( $_POST['home_tagline'] ?? '' ) );
+    $data['home_intro']        = sanitize_text_field( wp_unslash( $_POST['home_intro'] ?? '' ) );
     $data['contact_email']     = sanitize_email( wp_unslash( $_POST['contact_email']          ?? '' ) );
     $data['show_booking_form'] = ! empty( $_POST['show_booking_form'] ) ? 1 : 0;
     $data['floor_1_name']      = sanitize_text_field( wp_unslash( $_POST['floor_1_name'] ?? '' ) );

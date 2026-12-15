@@ -85,9 +85,9 @@ if ( current_user_can( 'manage_options' ) ) :
         <img class="eg-hero__image" src="<?php echo esc_url( $settings['header_image_url'] ); ?>" alt="" fetchpriority="high">
       <?php endif; ?>
       <div class="eg-hero__content">
-        <p class="eg-eyebrow"><?php esc_html_e( 'Live events & private bookings', 'eggplant' ); ?></p>
+        <p class="eg-eyebrow"><?php echo esc_html( $settings['home_tagline'] ?? 'Live events & private bookings' ); ?></p>
         <h1 id="eg-home-title"><?php echo esc_html( $title ); ?></h1>
-        <p class="eg-hero__intro"><?php esc_html_e( 'Find your next night out, or make the space yours.', 'eggplant' ); ?></p>
+        <p class="eg-hero__intro"><?php echo esc_html( $settings['home_intro'] ?? 'Find your next night out, or make the space yours.' ); ?></p>
         <div class="eg-portal-actions">
           <a class="eg-portal-button" href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'events' ) ); ?>"><?php esc_html_e( 'Explore upcoming events', 'eggplant' ); ?> <span aria-hidden="true">&rarr;</span></a>
           <a class="eg-portal-button eg-portal-button--outline" href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'bookings' ) ); ?>"><?php esc_html_e( 'Check availability', 'eggplant' ); ?></a>

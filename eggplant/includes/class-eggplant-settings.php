@@ -17,6 +17,9 @@ class Eggplant_Settings {
   public static function get_all(): array {
     $defaults = array(
       'portal_title'      => 'Event Center',
+      'portal_title_font' => 'georgia',
+      'home_tagline'      => 'Live events & private bookings',
+      'home_intro'        => 'Find your next night out, or make the space yours.',
       'bg_color'          => '#000000',
       'primary_color'     => '#e63946',
       'secondary_color'   => '#457b9d',
@@ -42,6 +45,32 @@ class Eggplant_Settings {
     );
     $saved = get_option( 'eggplant_settings', array() );
     return wp_parse_args( (array) $saved, $defaults );
+  }
+
+  /**
+   * Fonts available for the portal name and homepage title.
+   *
+   * @return array<string,array{label:string,css:string}>
+   */
+  public static function portal_title_font_options(): array {
+    return array(
+      'georgia'  => array(
+        'label' => __( 'Georgia (Serif)', 'eggplant' ),
+        'css'   => "Georgia, 'Times New Roman', serif",
+      ),
+      'palatino' => array(
+        'label' => __( 'Palatino (Serif)', 'eggplant' ),
+        'css'   => "'Palatino Linotype', 'Book Antiqua', Palatino, serif",
+      ),
+      'arial'    => array(
+        'label' => __( 'Arial (Sans Serif)', 'eggplant' ),
+        'css'   => 'Arial, Helvetica, sans-serif',
+      ),
+      'system'   => array(
+        'label' => __( 'System Sans Serif', 'eggplant' ),
+        'css'   => 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      ),
+    );
   }
 
   /**
