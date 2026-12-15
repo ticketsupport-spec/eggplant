@@ -4,7 +4,7 @@ A WordPress plugin that gives your venue a homepage, About page, Upcoming Events
 
 ## Public Portal
 
-- In **Event Portal → Settings**, set the **Portal Title**, upload or choose a **Homepage Header Image**, and add copy for **About Page** and **Front Page Info**. Adjust **Homepage Title Size (Desktop)** if the title wraps, and optionally set **Hero with Image Max Height** (leave blank for the responsive default). Portal navigation works without creating WordPress pages or changing permalinks.
+- In **Event Portal → Settings**, set the **Portal Title**, upload or choose a **Homepage Header Image**, and add copy for **About Page** and **Front Page Info**. **Homepage Title Size (Desktop)** sets the homepage title size on screens wider than 700px; mobile sizing remains responsive. Adjust it if the title wraps, and optionally set **Hero with Image Max Height** (leave blank for the responsive default). Portal navigation works without creating WordPress pages or changing permalinks.
 - The **Bookings** page contains the availability calendar and the optional booking request form. The **Staff** quick-links bar appears above public navigation only for logged-in administrators.
 
 ## Floor Calendar (Two Floors, One Booking Per Day)

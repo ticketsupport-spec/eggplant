@@ -24,6 +24,7 @@
       <div class="eg-hero__content"><h1>A long venue name</h1><p class="eg-hero__intro">Welcome to the venue</p></div>
     </section>
     <section class="eg-hero"><div class="eg-hero__content"><h1>No image</h1></div></section>
+    <div class="eg-page-heading"><h1>About</h1></div>
   </div>
   <pre id="result"></pre>
   <pre id="hero-result"></pre>
@@ -60,6 +61,19 @@
     }
     if (getComputedStyle(document.querySelector('.eg-hero:not(.eg-hero--with-image) .eg-hero__content')).paddingTop !== '0px') {
       heroFailures.push('A hero without an image should not reserve space for one.');
+    }
+    const heading = hero.querySelector('h1');
+    const mobileSize = getComputedStyle(heading).fontSize;
+    const pageHeadingSize = getComputedStyle(document.querySelector('.eg-page-heading h1')).fontSize;
+    for (const size of [36, 80, 120]) {
+      document.documentElement.style.setProperty('--eg-home-title-size', `${size}px`);
+      const expected = smallHero ? mobileSize : `${size}px`;
+      if (getComputedStyle(heading).fontSize !== expected) {
+        heroFailures.push(`Homepage title should be ${expected} at size ${size}, got ${getComputedStyle(heading).fontSize}.`);
+      }
+      if (getComputedStyle(document.querySelector('.eg-page-heading h1')).fontSize !== pageHeadingSize) {
+        heroFailures.push('Homepage title size should not change other page headings.');
+      }
     }
     document.getElementById('hero-result').textContent = heroFailures.length ? heroFailures.join('\n') : 'Hero CSS tests passed.';
 
