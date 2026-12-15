@@ -14,7 +14,7 @@ class Eggplant_DB {
   /**
    * Insert a time slot.
    *
-   * @param array<string,mixed> $data  Keys: slot_date, start_time, end_time, floor, label, notes, status, visibility, image_url
+   * @param array<string,mixed> $data  Keys: slot_date, start_time, end_time, floor, label, notes, status, visibility, image_url, ticket_url
    * @return int|false  Inserted row ID or false on failure.
    */
   public static function insert_slot( array $data ) {
@@ -35,8 +35,9 @@ class Eggplant_DB {
                         ? $data['status'] : 'available',
         'visibility' => 'public' === ( $data['visibility'] ?? '' ) ? 'public' : 'private',
         'image_url'  => esc_url_raw( $data['image_url'] ?? '' ),
+        'ticket_url' => esc_url_raw( $data['ticket_url'] ?? '' ),
       ),
-      array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+      array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
     );
     return $result ? $wpdb->insert_id : false;
   }
@@ -195,6 +196,7 @@ class Eggplant_DB {
       'description' => esc_html( $slot['slot_date'] . ' | ' . substr( $slot['start_time'], 0, 5 )
         . ' - ' . substr( $slot['end_time'], 0, 5 ) . ' | ' . ( $floors[ $slot['floor'] ] ?? '' ) ),
       'image_url'   => $slot['image_url'] ?? '',
+      'ticket_url'  => $slot['ticket_url'] ?? ( $existing['ticket_url'] ?? '' ),
       'start_date'  => $slot['slot_date'],
       'end_date'    => $slot['slot_date'],
       'source_slot_id' => $slot_id,

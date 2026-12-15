@@ -9,7 +9,8 @@ const handlers = new Map();
 const document = { getElementById: () => ({ scrollIntoView() {} }) };
 let slot = {
   id: '1', slot_date: '2026-11-03', start_time: '18:00:00', end_time: '23:00:00',
-  floor: 'floor_1', label: 'Original', notes: 'Original request\nSecond line', status: 'booked', visibility: 'public', image_url: 'https://example.com/a.jpg'
+  floor: 'floor_1', label: 'Original', notes: 'Original request\nSecond line', status: 'booked', visibility: 'public', image_url: 'https://example.com/a.jpg',
+  ticket_url: 'https://example.com/tickets'
 };
 let calendarRefreshes = 0;
 let failSave = false;
@@ -25,7 +26,7 @@ function $(selector) {
   const element = {
     value: '', content: '', properties: {}, classes: new Set(), dataValues: {},
     0: { reset() {
-      ['id', 'date', 'start', 'end', 'label', 'notes', 'image'].forEach(key => $('#eg-slot-' + key).val(''));
+      ['id', 'date', 'start', 'end', 'label', 'notes', 'image', 'ticket-url'].forEach(key => $('#eg-slot-' + key).val(''));
       $('#eg-slot-visibility').val('private');
       $('#eg-slot-floor').val('floor_1');
       $('#eg-slot-status').val('available');
@@ -85,6 +86,7 @@ assert.equal($('#eg-slot-cancel').properties.hidden, false);
 assert.equal($('#eg-slot-visibility').val(), 'public');
 assert.equal($('#eg-slot-image').val(), 'https://example.com/a.jpg');
 assert.equal($('#eg-slot-notes').val(), 'Original request\nSecond line');
+assert.equal($('#eg-slot-ticket-url').val(), 'https://example.com/tickets', 'Editing must load the slot ticket URL.');
 assert.equal($('.eg-slot-public-fields').properties.hidden, false, 'Public slots must show the image field.');
 
 $('#eg-slot-date').val('2026-11-10');
@@ -95,12 +97,15 @@ $('#eg-slot-label').val('<Updated>');
 $('#eg-slot-notes').val('Special <request> & setup\nSecond line');
 $('#eg-slot-status').val('held');
 $('#eg-slot-image').val('https://example.com/"b".jpg');
+$('#eg-slot-ticket-url').val('https://example.com/new-tickets');
 handlers.get('submit:#eg-add-slot-form')({ preventDefault() {} });
 assert.equal(slot.visibility, 'public');
 assert.equal(slot.notes, 'Special <request> & setup\nSecond line');
 assert.equal($('#eg-slot-notes').val(), '', 'Successful saves must reset notes for the next event.');
 assert.match($('#eg-slots-table-wrap').content, /Special &lt;request&gt; &amp; setup\nSecond line/, 'Reloaded notes must be escaped and preserve line breaks.');
 assert.equal(slot.image_url, 'https://example.com/"b".jpg');
+assert.equal(slot.ticket_url, 'https://example.com/new-tickets', 'Saving must submit the slot ticket URL.');
+assert.equal($('#eg-slot-ticket-url').val(), '', 'Successful saves must reset the ticket URL.');
 assert.equal($('#eg-slot-visibility').val(), 'private', 'Reset must default to private events.');
 assert.equal($('.eg-slot-public-fields').properties.hidden, true);
 assert.match($('#eg-slots-table-wrap').content, /eg-slot-visibility-select/);

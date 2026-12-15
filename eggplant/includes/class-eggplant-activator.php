@@ -59,6 +59,7 @@ class Eggplant_Activator {
       status      ENUM('available','booked','held') NOT NULL DEFAULT 'available',
       visibility  VARCHAR(10) NOT NULL DEFAULT 'private',
       image_url   TEXT,
+      ticket_url  TEXT,
       created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (id),
       KEY slot_date (slot_date),
@@ -426,8 +427,12 @@ class Eggplant_Activator {
     self::ensure_column( 'eggplant_time_slots', 'visibility', "VARCHAR(10) NOT NULL DEFAULT 'private'" );
     self::ensure_column( 'eggplant_time_slots', 'image_url', 'TEXT' );
     self::ensure_column( 'eggplant_time_slots', 'notes', 'TEXT' );
+    self::ensure_column( 'eggplant_time_slots', 'ticket_url', 'TEXT' );
     self::ensure_column( 'eggplant_events', 'source_slot_id', 'BIGINT UNSIGNED NULL UNIQUE' );
     self::ensure_column( 'eggplant_events', 'ticket_url', 'TEXT' );
+    if ( ! self::migrate_slot_ticket_urls() ) {
+      return;
+    }
     dbDelta( $sql_tasks );
     if ( defined( 'WP_DEBUG' ) && WP_DEBUG && ! empty( $wpdb->last_error ) ) {
       error_log( 'Eggplant dbDelta error (eggplant_tasks): ' . $wpdb->last_error );
@@ -479,6 +484,22 @@ class Eggplant_Activator {
     }
 
     update_option( 'eggplant_db_version', EGGPLANT_DB_VERSION );
+  }
+
+  private static function migrate_slot_ticket_urls(): bool {
+    global $wpdb;
+    $slots = $wpdb->prefix . 'eggplant_time_slots';
+    $events = $wpdb->prefix . 'eggplant_events';
+    // Only NULL slots are unmigrated; an empty string is an intentionally cleared URL.
+    $result = $wpdb->query(
+      "UPDATE {$slots} SET ticket_url = (SELECT ticket_url FROM {$events} WHERE source_slot_id = {$slots}.id)
+       WHERE ticket_url IS NULL AND EXISTS (SELECT 1 FROM {$events} WHERE source_slot_id = {$slots}.id AND ticket_url IS NOT NULL)"
+    );
+    if ( false === $result ) {
+      error_log( 'Eggplant could not migrate time-slot ticket URLs: ' . $wpdb->last_error );
+      return false;
+    }
+    return true;
   }
 
   /**

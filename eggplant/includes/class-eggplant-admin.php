@@ -305,6 +305,11 @@ class Eggplant_Admin {
           </div>
           <p class="description" id="eg-slot-notes-help"><?php esc_html_e( 'Save special requests or information for this event. Notes are only visible to administrators, even for public events. Use Edit to update or clear them later.', 'eggplant' ); ?></p>
           <div class="eg-form-row">
+            <label for="eg-slot-ticket-url"><?php esc_html_e( 'Ticket Sales URL', 'eggplant' ); ?></label>
+            <input type="url" id="eg-slot-ticket-url" placeholder="https://">
+          </div>
+          <p class="description"><?php esc_html_e( 'Copied to Events / Ads when you add or update an advertisement for this slot.', 'eggplant' ); ?></p>
+          <div class="eg-form-row">
             <label><?php esc_html_e( 'Status', 'eggplant' ); ?></label>
             <select id="eg-slot-status">
               <option value="available"><?php esc_html_e( 'Available', 'eggplant' ); ?></option>
@@ -338,7 +343,7 @@ class Eggplant_Admin {
             <label for="eg-slot-add-event"><?php esc_html_e( 'Events / Ads', 'eggplant' ); ?></label>
             <label><input type="checkbox" id="eg-slot-add-event"> <?php esc_html_e( 'Also add / update Events / Ads for this slot', 'eggplant' ); ?></label>
           </div>
-          <p class="description"><?php esc_html_e( 'Publishes the label, image, date, times and floor in Events / Ads, even for a private slot. Admin-only notes are never copied. Leave unchecked to keep Events / Ads unchanged.', 'eggplant' ); ?></p>
+          <p class="description"><?php esc_html_e( 'Publishes the label, image, ticket sales URL, date, times and floor in Events / Ads, even for a private slot. Admin-only notes are never copied. Leave unchecked to keep Events / Ads unchanged.', 'eggplant' ); ?></p>
           <button type="submit" class="button button-primary" id="eg-slot-submit"><?php esc_html_e( 'Add Slot', 'eggplant' ); ?></button>
           <button type="button" class="button" id="eg-slot-cancel" hidden><?php esc_html_e( 'Cancel', 'eggplant' ); ?></button>
           <span class="eg-msg" id="eg-add-slot-msg"></span>
@@ -1018,8 +1023,12 @@ class Eggplant_Admin {
     $status = sanitize_key( wp_unslash( $_POST['status'] ?? '' ) );
     $visibility = sanitize_key( wp_unslash( $_POST['visibility'] ?? 'private' ) );
     $image_url  = trim( (string) wp_unslash( $_POST['image_url'] ?? '' ) );
+    $ticket_url = trim( (string) wp_unslash( $_POST['ticket_url'] ?? '' ) );
     if ( '' !== $image_url && ! preg_match( '#^https?://#i', $image_url ) ) {
       wp_send_json_error( __( 'The image must be an http(s) URL.', 'eggplant' ) );
+    }
+    if ( '' !== $ticket_url && ! preg_match( '#^https?://#i', $ticket_url ) ) {
+      wp_send_json_error( __( 'The ticket sales URL must be an http(s) URL.', 'eggplant' ) );
     }
     if ( ! Eggplant_Floor_Calendar::is_valid_date( $date )
       || ! preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $start )
@@ -1040,6 +1049,7 @@ class Eggplant_Admin {
       'status'     => $status,
       'visibility' => $visibility,
       'image_url'  => esc_url_raw( $image_url ),
+      'ticket_url' => esc_url_raw( $ticket_url ),
     );
   }
 
