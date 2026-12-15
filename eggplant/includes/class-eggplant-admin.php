@@ -865,7 +865,7 @@ class Eggplant_Admin {
               <th><label for="eg-home-title-size"><?php esc_html_e( 'Homepage Title Size (Desktop)', 'eggplant' ); ?></label></th>
               <td>
                 <input type="number" id="eg-home-title-size" name="home_title_size" value="<?php echo esc_attr( $settings['home_title_size'] ); ?>" min="36" max="120" step="1"> px
-                <p class="description"><?php esc_html_e( 'Reduce this value if the homepage title wraps on desktop. Mobile title sizing remains responsive.', 'eggplant' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Sets the homepage title size on screens wider than 700px. Reduce it if the title wraps; mobile sizing remains responsive.', 'eggplant' ); ?></p>
               </td>
             </tr>
             <tr>

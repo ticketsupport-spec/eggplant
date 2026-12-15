@@ -188,7 +188,7 @@ body:not(.wp-admin) {
   overflow-wrap: anywhere;
 }
 @media (min-width: 701px) {
-  .eg-hero h1 { font-size: clamp(2.8rem, 8vw, var(--eg-home-title-size, 7.5rem)); }
+  .eg-hero h1 { font-size: var(--eg-home-title-size, 7.5rem); }
 }
 .eg-hero__intro, .eg-page-heading > p:not(.eg-eyebrow) { font-size: clamp(1rem, 2.4vw, 1.25rem); }
 .eg-portal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.4rem; }

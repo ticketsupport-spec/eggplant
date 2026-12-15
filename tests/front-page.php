@@ -26,6 +26,8 @@ function wp_kses_post( $value ) { return $value; }
 function wpautop( $value ) { return '<p>' . $value . '</p>'; }
 function esc_html( $value ) { return htmlspecialchars( (string) $value, ENT_QUOTES, 'UTF-8' ); }
 function esc_attr( $value ) { return esc_html( $value ); }
+function absint( $value ) { return abs( (int) $value ); }
+function wp_strip_all_tags( $value ) { return strip_tags( $value ); }
 function esc_url( $value ) { return esc_html( $value ); }
 function esc_html__( $text, $domain = '' ) { return esc_html( $text ); }
 function esc_html_e( $text, $domain = '' ) { echo esc_html( $text ); }
@@ -61,6 +63,11 @@ function expect( bool $condition, string $message ): void {
   if ( ! $condition ) {
     throw new RuntimeException( $message );
   }
+}
+
+foreach ( array( 36, 80, 120 ) as $size ) {
+  expect( false !== strpos( Eggplant_Frontend::build_dynamic_css( array( 'home_title_size' => $size ) ), "--eg-home-title-size:{$size}px;" ),
+    'The saved homepage title size must be emitted as a CSS variable.' );
 }
 
 $booking_link = 'href="https://example.test/wordpress/wp-admin/admin.php?page=eggplant-bookings" class="eg-admin-links__link">Booking Requests</a>';
