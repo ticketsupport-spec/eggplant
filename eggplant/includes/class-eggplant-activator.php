@@ -70,6 +70,7 @@ class Eggplant_Activator {
     $sql_events = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}eggplant_events (
       id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       source_slot_id BIGINT UNSIGNED NULL,
+      video_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
       title       VARCHAR(255) NOT NULL DEFAULT '',
       description TEXT,
       image_url   TEXT,
@@ -430,6 +431,9 @@ class Eggplant_Activator {
     self::ensure_column( 'eggplant_time_slots', 'ticket_url', 'TEXT' );
     self::ensure_column( 'eggplant_events', 'source_slot_id', 'BIGINT UNSIGNED NULL UNIQUE' );
     self::ensure_column( 'eggplant_events', 'ticket_url', 'TEXT' );
+    if ( ! self::ensure_column( 'eggplant_events', 'video_id', 'BIGINT UNSIGNED NOT NULL DEFAULT 0' ) ) {
+      return;
+    }
     if ( ! self::migrate_slot_ticket_urls() ) {
       return;
     }
@@ -509,15 +513,21 @@ class Eggplant_Activator {
    * @param string $column     Column name.
    * @param string $definition Column definition SQL (internal constant, never user input).
    */
-  private static function ensure_column( string $table, string $column, string $definition ): void {
+  private static function ensure_column( string $table, string $column, string $definition ): bool {
     global $wpdb;
     $full = $wpdb->prefix . $table;
     // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table name.
     $exists = $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$full} LIKE %s", $column ) );
     if ( ! $exists ) {
       // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal identifiers.
-      $wpdb->query( "ALTER TABLE {$full} ADD COLUMN {$column} {$definition}" );
+      if ( false === $wpdb->query( "ALTER TABLE {$full} ADD COLUMN {$column} {$definition}" ) ) {
+        if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+          error_log( "Eggplant schema upgrade error ({$table}.{$column}): " . $wpdb->last_error );
+        }
+        return false;
+      }
     }
+    return true;
   }
 
   private static function set_default_settings(): void {
@@ -537,8 +547,6 @@ class Eggplant_Activator {
       'blocked_color'        => '#4a4a4a',
       'floor_1_name'         => 'Main Floor',
       'floor_2_name'         => 'Upper Floor',
-      'carousel_speed'       => 5000,
-      'carousel_autoplay'    => 1,
       'custom_css'           => '',
       'contact_email'        => get_option( 'admin_email' ),
       'front_page_info'      => '',

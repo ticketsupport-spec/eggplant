@@ -2,7 +2,7 @@
 
 /**
  * Handles the front-end: takes over the WordPress front page and renders
- * the event-center portal (carousel + calendar + booking form).
+ * the event-center portal.
  *
  * @since 1.0.0
  * @package Eggplant
@@ -14,8 +14,9 @@ class Eggplant_Frontend {
     // Take over the front page template.
     add_filter( 'template_include',    array( $this, 'override_template' ), 99 );
 
-    // Remove the default <title> tag and replace with portal title.
-    add_filter( 'wp_title', array( $this, 'filter_page_title' ), 99, 2 );
+    add_filter( 'pre_get_document_title', array( $this, 'filter_page_title' ) );
+    add_filter( 'get_canonical_url', array( $this, 'filter_canonical_url' ) );
+    add_action( 'template_redirect', array( $this, 'protect_staff_bar_cache' ) );
 
     // Enqueue frontend assets.
     add_action( 'wp_enqueue_scripts',  array( $this, 'enqueue_assets' ) );
@@ -30,17 +31,49 @@ class Eggplant_Frontend {
   }
 
   /**
-   * Override the page title on the front page with the portal title.
-   *
-   * @param string $title
-   * @param string $sep
-   * @return string
+   * Public portal views share the homepage template. A query argument works
+   * with both plain and pretty permalinks without creating WordPress pages.
    */
-  public function filter_page_title( string $title, string $sep ): string {
-    if ( is_front_page() || is_home() ) {
-      return Eggplant_Settings::get( 'portal_title', 'Event Center' );
+  public static function portal_pages(): array {
+    return array(
+      'home'     => __( 'Home', 'eggplant' ),
+      'about'    => __( 'About', 'eggplant' ),
+      'events'   => __( 'Upcoming Events', 'eggplant' ),
+      'bookings' => __( 'Bookings', 'eggplant' ),
+    );
+  }
+
+  public static function portal_view(): string {
+    $view = $_GET['eggplant_view'] ?? '';
+    return is_string( $view ) && isset( self::portal_pages()[ $view ] ) ? $view : 'home';
+  }
+
+  public static function portal_url( string $view ): string {
+    $home = home_url( '/' );
+    return 'home' === $view ? $home : add_query_arg( 'eggplant_view', $view, $home );
+  }
+
+  public static function portal_title(): string {
+    return Eggplant_Settings::get( 'portal_title' ) ?: __( 'Event Center', 'eggplant' );
+  }
+
+  public function filter_page_title( string $title ): string {
+    if ( ! is_front_page() && ! is_home() ) {
+      return $title;
     }
-    return $title;
+    $view = self::portal_view();
+    $name = self::portal_title();
+    return esc_html( 'home' === $view ? $name : self::portal_pages()[ $view ] . ' | ' . $name );
+  }
+
+  public function filter_canonical_url( string $url ): string {
+    return is_front_page() && 'home' !== self::portal_view() ? self::portal_url( self::portal_view() ) : $url;
+  }
+
+  public function protect_staff_bar_cache(): void {
+    if ( ( is_front_page() || is_home() ) && current_user_can( 'manage_options' ) ) {
+      nocache_headers();
+    }
   }
 
   /**
@@ -91,8 +124,6 @@ class Eggplant_Frontend {
     wp_localize_script( 'eggplant-frontend', 'EggplantData', array(
       'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
       'nonce'           => wp_create_nonce( 'eggplant_nonce' ),
-      'carouselSpeed'   => intval( $settings['carousel_speed'] ),
-      'carouselAuto'    => ! empty( $settings['carousel_autoplay'] ),
       'showBookingForm' => ! empty( $settings['show_booking_form'] ),
       'floors'          => Eggplant_Floor_Calendar::floor_names(),
       'bookingFloors'   => Eggplant_Floor_Calendar::booking_floor_names(),

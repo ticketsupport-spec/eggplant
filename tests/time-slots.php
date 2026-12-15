@@ -8,6 +8,8 @@ define( 'ARRAY_A', 'ARRAY_A' );
 function __( $text, $domain = '' ) { return $text; }
 function sanitize_text_field( $text ) { return trim( strip_tags( $text ) ); }
 function sanitize_textarea_field( $text ) { return trim( strip_tags( $text ) ); }
+function sanitize_email( $text ) { return filter_var( $text, FILTER_SANITIZE_EMAIL ); }
+function is_email( $text ) { return filter_var( $text, FILTER_VALIDATE_EMAIL ); }
 function sanitize_key( $text ) { return preg_replace( '/[^a-z0-9_-]/', '', strtolower( $text ) ); }
 function wp_unslash( $value ) { return $value; }
 function wp_kses_post( $value ) { return $value; }
@@ -24,11 +26,15 @@ function add_filter( ...$args ) {}
 function check_ajax_referer( ...$args ) {}
 function current_user_can( $capability ) { return $GLOBALS['slot_test_is_admin'] ?? true; }
 function current_time( $format ) { return 'Y-m-d' === $format ? '2026-01-01' : '2026-01'; }
+function get_post_mime_type( $id ) { return 12 === $id ? 'video/mp4' : 'image/jpeg'; }
+function get_option( $key ) { return 'admin@example.test'; }
+function wp_mail( $to, $subject, $body ) { $GLOBALS['booking_mail'] = array( $to, $subject, $body ); return true; }
 
 class Eggplant_Settings {
   public static function get_all(): array {
     return array( 'floor_1_name' => 'Main Floor', 'floor_2_name' => 'Top Floor' );
   }
+  public static function get( string $key, $default = null ) { return self::get_all()[ $key ] ?? $default; }
 }
 
 class Slot_Test_Response extends Exception {
@@ -175,6 +181,25 @@ expect( Eggplant_Floor_Calendar::is_available( '2026-11-04', 'floor_2' ), 'Other
 $public = Eggplant_Floor_Calendar::get_public_month( '2026-11' );
 expect( array( 'status' => 'booked', 'visibility' => 'private' ) === $public['2026-11-04']['floor_1'], 'Public data must expose only private status, never slot notes/times/labels.' );
 expect( isset( $public['2026-11-03']['floor_1'], $public['2026-11-03']['floor_2'] ), 'Legacy bookings must occupy both floors.' );
+
+$wpdb->query( "CREATE TABLE wp_eggplant_bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, email TEXT, phone TEXT, event_type TEXT,
+  event_date TEXT, time_slot_id INTEGER, floor TEXT, message TEXT, status TEXT
+)" );
+$frontend = new Eggplant_Frontend();
+$visitor_request = array(
+  'name' => 'A Visitor', 'email' => 'visitor@example.test', 'event_type' => 'Private Party',
+  'event_date' => '2026-11-04', 'floor' => 'floor_2', 'message' => 'Seating for 40',
+);
+$GLOBALS['slot_test_is_admin'] = false;
+expect( ! request( $frontend, 'ajax_submit_booking', array_merge( $visitor_request, array( 'floor' => 'floor_1' ) ) )->success,
+  'Visitors must not be able to request an unavailable floor.' );
+expect( request( $frontend, 'ajax_submit_booking', $visitor_request )->success,
+  'A signed-out visitor must be able to submit a valid booking request for an available floor.' );
+$booking = Eggplant_DB::get_booking( 1 );
+expect( 'new' === $booking['status'] && 'floor_2' === $booking['floor'] && '2026-11-04' === $booking['event_date']
+  && 'admin@example.test' === $GLOBALS['booking_mail'][0], 'The request must be saved and notify the configured recipient.' );
+unset( $GLOBALS['slot_test_is_admin'] );
 
 $edited = array_merge( $slot, array(
   'id' => $id, 'slot_date' => '2026-11-05', 'start_time' => '09:00', 'end_time' => '12:00',
@@ -331,19 +356,47 @@ $wpdb->query( "CREATE TABLE wp_eggplant_events (
 )" );
 $migration->invoke( null, 'eggplant_events', 'ticket_url', 'TEXT' );
 $migration->invoke( null, 'eggplant_events', 'ticket_url', 'TEXT' );
+expect( $migration->invoke( null, 'eggplant_events', 'video_id', 'BIGINT UNSIGNED NOT NULL DEFAULT 0' )
+  && $migration->invoke( null, 'eggplant_events', 'video_id', 'BIGINT UNSIGNED NOT NULL DEFAULT 0' ),
+  'Adding the video column to an existing event table must be repeatable.' );
 $event_response = request( $admin, 'ajax_save_event', array(
-  'title' => 'Ticketed event', 'link_url' => 'https://example.com/info', 'ticket_url' => 'https://example.com/buy',
+  'title' => 'Ticketed event', 'link_url' => 'https://example.com/info', 'ticket_url' => 'https://example.com/buy', 'video_id' => '12',
 ) );
 expect( $event_response->success, 'Creating an event with a ticket URL must succeed.' );
 $event_id = (int) $event_response->data['id'];
 expect( 'https://example.com/buy' === Eggplant_DB::get_event( $event_id )['ticket_url'], 'Ticket URL must be saved.' );
+expect( 12 === (int) Eggplant_DB::get_event( $event_id )['video_id'], 'The selected video must be saved.' );
+expect( ! request( $admin, 'ajax_save_event', array( 'id' => $event_id, 'video_id' => '99' ) )->success,
+  'Non-video attachments must not be accepted.' );
+expect( ! request( $admin, 'ajax_save_event', array( 'start_date' => '2026-02-30' ) )->success
+  && ! request( $admin, 'ajax_save_event', array( 'start_date' => '2026-02-20', 'end_date' => '2026-02-19' ) )->success,
+  'Invalid event dates and inverted date ranges must be rejected.' );
 expect( request( $admin, 'ajax_save_event', array(
   'id' => $event_id, 'title' => 'Ticketed event', 'ticket_url' => 'https://example.com/new',
 ) )->success && 'https://example.com/new' === Eggplant_DB::get_event( $event_id )['ticket_url'], 'Ticket URL must be editable.' );
 expect( request( $admin, 'ajax_save_event', array(
-  'id' => $event_id, 'title' => 'Ticketed event', 'ticket_url' => '',
+  'id' => $event_id, 'title' => 'Ticketed event', 'ticket_url' => '', 'video_id' => '',
 ) )->success && '' === Eggplant_DB::get_event( $event_id )['ticket_url'], 'Ticket URL must be clearable.' );
+expect( 0 === (int) Eggplant_DB::get_event( $event_id )['video_id'], 'The event video must be removable.' );
 Eggplant_DB::delete_event( $event_id );
+$dated_events = array(
+  array( 'title' => 'Later', 'start_date' => '2026-01-04', 'sort_order' => 0 ),
+  array( 'title' => 'Earlier', 'start_date' => '2026-01-02', 'sort_order' => 5 ),
+  array( 'title' => 'Same date', 'start_date' => '2026-01-02', 'sort_order' => 1 ),
+  array( 'title' => 'Ongoing', 'start_date' => '2025-12-31', 'end_date' => '2026-01-01' ),
+  array( 'title' => 'Today', 'start_date' => '2026-01-01' ),
+  array( 'title' => 'Expired', 'start_date' => '2025-12-31' ),
+  array( 'title' => 'Undated' ),
+  array( 'title' => 'Inactive', 'start_date' => '2026-01-01', 'active' => 0 ),
+);
+foreach ( $dated_events as $entry ) {
+  Eggplant_DB::insert_event( $entry );
+}
+expect( array( 'Ongoing', 'Today', 'Same date', 'Earlier', 'Later' ) === array_column( Eggplant_DB::get_upcoming_events(), 'title' ),
+  'The public listing must order by date and keep ongoing events while excluding expired, undated and inactive ads.' );
+foreach ( Eggplant_DB::get_all_events() as $entry ) {
+  Eggplant_DB::delete_event( (int) $entry['id'] );
+}
 ob_start();
 $admin->page_events();
 $events_html = ob_get_clean();
@@ -368,7 +421,7 @@ expect( false !== strpos( $ad['description'], '18:30 - 23:30' )
   && false !== strpos( $ad['description'], 'Both Floors' )
   && false === strpos( json_encode( $ad ), 'CONFIDENTIAL' ), 'Advertisements must copy times/floor, never internal notes.' );
 Eggplant_DB::update_event( (int) $ad['id'], array_merge( $ad, array(
-  'link_url' => 'https://example.com/info', 'ticket_url' => 'https://example.com/tickets', 'sort_order' => 5, 'active' => 0,
+  'link_url' => 'https://example.com/info', 'ticket_url' => 'https://example.com/tickets', 'sort_order' => 5, 'active' => 0, 'video_id' => 12,
 ) ) );
 Eggplant_DB::update_slot( $ad_slot_id, array( 'ticket_url' => null ) );
 $migrate_urls = new ReflectionMethod( Eggplant_Activator::class, 'migrate_slot_ticket_urls' );
@@ -387,6 +440,7 @@ expect( 'https://example.com/new-tickets' === $events[0]['ticket_url']
   'Editing must save and load the ticket URL and refresh the advertisement.' );
 expect( 'https://example.com/info' === $events[0]['link_url']
   && 5 === (int) $events[0]['sort_order']
+  && 12 === (int) $events[0]['video_id']
   && 0 === (int) $events[0]['active'], 'Refreshing must preserve ad-only settings.' );
 expect( request( $admin, 'ajax_update_slot', array_merge( $ad_slot, array(
   'id' => $ad_slot_id, 'label' => 'Slot only', 'ticket_url' => '', 'add_event' => '0',

@@ -145,6 +145,10 @@ class Eggplant_Admin {
       return;
     }
 
+    if ( in_array( $hook, array( 'event-portal_page_eggplant-events', 'event-portal_page_eggplant-settings' ), true ) ) {
+      wp_enqueue_media();
+    }
+
     wp_enqueue_style(
       'eggplant-admin',
       EGGPLANT_PLUGIN_URL . 'admin/css/admin.css',
@@ -448,8 +452,19 @@ class Eggplant_Admin {
             <textarea id="eg-event-description" rows="3"></textarea>
           </div>
           <div class="eg-form-row">
-            <label><?php esc_html_e( 'Image URL', 'eggplant' ); ?></label>
+            <label for="eg-event-image-url"><?php esc_html_e( 'Event Image', 'eggplant' ); ?></label>
             <input type="url" id="eg-event-image-url">
+            <button type="button" class="button eg-choose-image" data-input="eg-event-image-url"><?php esc_html_e( 'Upload / Choose Image', 'eggplant' ); ?></button>
+          </div>
+          <div class="eg-form-row">
+            <span><?php esc_html_e( 'Event Video (optional)', 'eggplant' ); ?></span>
+            <input type="hidden" id="eg-event-video-id">
+            <div>
+              <button type="button" class="button" id="eg-choose-video"><?php esc_html_e( 'Upload / Choose Video', 'eggplant' ); ?></button>
+              <button type="button" class="button" id="eg-remove-video" disabled><?php esc_html_e( 'Remove Video', 'eggplant' ); ?></button>
+              <span id="eg-event-video-name" aria-live="polite"></span>
+            </div>
+            <p class="description"><?php esc_html_e( 'Choose a short MP4 or WebM clip. Visitors can play it by clicking the event image.', 'eggplant' ); ?></p>
           </div>
           <div class="eg-form-row">
             <label><?php esc_html_e( 'Link URL', 'eggplant' ); ?></label>
@@ -461,15 +476,16 @@ class Eggplant_Admin {
             <p class="description"><?php esc_html_e( 'Adds a Get Tickets button to this event or advertisement.', 'eggplant' ); ?></p>
           </div>
           <div class="eg-form-row">
-            <label><?php esc_html_e( 'Start Date', 'eggplant' ); ?></label>
+            <label for="eg-event-start-date"><?php esc_html_e( 'Event Date', 'eggplant' ); ?></label>
             <input type="date" id="eg-event-start-date">
+            <p class="description"><?php esc_html_e( 'Active events need a date to appear on Upcoming Events.', 'eggplant' ); ?></p>
           </div>
           <div class="eg-form-row">
             <label><?php esc_html_e( 'End Date', 'eggplant' ); ?></label>
             <input type="date" id="eg-event-end-date">
           </div>
           <div class="eg-form-row">
-            <label><?php esc_html_e( 'Sort Order', 'eggplant' ); ?></label>
+            <label for="eg-event-sort"><?php esc_html_e( 'Sort Order (Same Date)', 'eggplant' ); ?></label>
             <input type="number" id="eg-event-sort" value="0" min="0">
           </div>
           <div class="eg-form-row">
@@ -835,6 +851,14 @@ class Eggplant_Admin {
               <td><input type="text" name="portal_title" value="<?php echo esc_attr( $settings['portal_title'] ); ?>" class="regular-text"></td>
             </tr>
             <tr>
+              <th><label for="eg-header-image"><?php esc_html_e( 'Homepage Header Image', 'eggplant' ); ?></label></th>
+              <td>
+                <input type="url" id="eg-header-image" name="header_image_url" value="<?php echo esc_attr( $settings['header_image_url'] ); ?>" class="regular-text">
+                <button type="button" class="button eg-choose-image" data-input="eg-header-image"><?php esc_html_e( 'Upload / Choose Image', 'eggplant' ); ?></button>
+                <p class="description"><?php esc_html_e( 'A wide image works best. Leave this field blank to use the default artwork.', 'eggplant' ); ?></p>
+              </td>
+            </tr>
+            <tr>
               <th><?php esc_html_e( 'Contact / Notification Email', 'eggplant' ); ?></th>
               <td><input type="email" name="contact_email" value="<?php echo esc_attr( $settings['contact_email'] ); ?>" class="regular-text"></td>
             </tr>
@@ -883,22 +907,13 @@ class Eggplant_Admin {
         </div>
 
         <div class="eg-card">
-          <h2><?php esc_html_e( 'Carousel', 'eggplant' ); ?></h2>
-          <table class="form-table">
-            <tr>
-              <th><?php esc_html_e( 'Auto-play', 'eggplant' ); ?></th>
-              <td><input type="checkbox" name="carousel_autoplay" value="1" <?php checked( $settings['carousel_autoplay'], 1 ); ?>></td>
-            </tr>
-            <tr>
-              <th><?php esc_html_e( 'Slide Speed (ms)', 'eggplant' ); ?></th>
-              <td><input type="number" name="carousel_speed" value="<?php echo esc_attr( $settings['carousel_speed'] ); ?>" min="500" step="500" class="small-text"></td>
-            </tr>
-          </table>
+          <h2><?php esc_html_e( 'About Page', 'eggplant' ); ?></h2>
+          <?php wp_editor( $settings['about_info'], 'about_info', array( 'textarea_rows' => 8, 'media_buttons' => false ) ); ?>
         </div>
 
         <div class="eg-card">
           <h2><?php esc_html_e( 'Front Page Info', 'eggplant' ); ?></h2>
-          <p class="description"><?php esc_html_e( 'Content displayed above the availability calendar on the front page. HTML is allowed.', 'eggplant' ); ?></p>
+          <p class="description"><?php esc_html_e( 'Content displayed below the homepage header. HTML is allowed.', 'eggplant' ); ?></p>
           <?php
           wp_editor(
             $settings['front_page_info'],
@@ -920,7 +935,7 @@ class Eggplant_Admin {
 
         <div class="eg-card">
           <h2><?php esc_html_e( 'Staff Quick Links', 'eggplant' ); ?></h2>
-          <p class="description"><?php esc_html_e( 'Enter the URL of each staff page. When an admin is logged in, quick-access links to these pages will appear at the top of the public front page.', 'eggplant' ); ?></p>
+          <p class="description"><?php esc_html_e( 'Enter the URL of each staff page. These links appear at the top of the portal only for logged-in administrators.', 'eggplant' ); ?></p>
           <table class="form-table">
             <tr>
               <th><?php esc_html_e( 'Operational Tasks Page URL', 'eggplant' ); ?></th>
@@ -976,8 +991,8 @@ class Eggplant_Admin {
     $data['show_booking_form'] = ! empty( $_POST['show_booking_form'] ) ? 1 : 0;
     $data['floor_1_name']      = sanitize_text_field( wp_unslash( $_POST['floor_1_name'] ?? '' ) );
     $data['floor_2_name']      = sanitize_text_field( wp_unslash( $_POST['floor_2_name'] ?? '' ) );
-    $data['carousel_autoplay'] = ! empty( $_POST['carousel_autoplay'] ) ? 1 : 0;
-    $data['carousel_speed']    = max( 500, intval( $_POST['carousel_speed'] ?? 5000 ) );
+    $data['header_image_url']  = esc_url_raw( wp_unslash( $_POST['header_image_url'] ?? '' ), array( 'http', 'https' ) );
+    $data['about_info']        = wp_kses_post( wp_unslash( $_POST['about_info'] ?? '' ) );
     $data['custom_css']        = wp_strip_all_tags( wp_unslash( $_POST['custom_css'] ?? '' ) ); // Admin-only; HTML tags removed; CSS is trusted.
     $data['front_page_info']   = wp_kses_post( wp_unslash( $_POST['front_page_info'] ?? '' ) );
     $data['staff_tasks_url']   = esc_url_raw( wp_unslash( $_POST['staff_tasks_url']  ?? '' ) );
@@ -1125,11 +1140,18 @@ class Eggplant_Admin {
       wp_send_json_error( 'Unauthorized' );
     }
 
-    $id   = intval( $_POST['id'] ?? 0 );
+    $id = intval( $_POST['id'] ?? 0 );
+    $video = wp_unslash( $_POST['video_id'] ?? '' );
+    $video_id = is_scalar( $video ) && ctype_digit( (string) $video ) ? (int) $video : 0;
+    if ( ( '' !== $video && ! $video_id ) ||
+      ( $video_id && ! in_array( get_post_mime_type( $video_id ), array( 'video/mp4', 'video/webm' ), true ) ) ) {
+      wp_send_json_error( __( 'Choose an MP4 or WebM video from the Media Library, or remove the selection.', 'eggplant' ) );
+    }
     $data = array(
       'title'       => sanitize_text_field( wp_unslash( $_POST['title']       ?? '' ) ),
       'description' => wp_kses_post( wp_unslash( $_POST['description']        ?? '' ) ),
       'image_url'   => esc_url_raw( wp_unslash( $_POST['image_url']           ?? '' ) ),
+      'video_id'    => $video_id,
       'link_url'    => esc_url_raw( wp_unslash( $_POST['link_url']            ?? '' ) ),
       'ticket_url'  => esc_url_raw( wp_unslash( $_POST['ticket_url']          ?? '' ) ),
       'start_date'  => sanitize_text_field( wp_unslash( $_POST['start_date']  ?? '' ) ),
@@ -1137,6 +1159,16 @@ class Eggplant_Admin {
       'sort_order'  => intval( $_POST['sort_order'] ?? 0 ),
       'active'      => isset( $_POST['active'] ) ? (int) $_POST['active'] : 1,
     );
+
+    foreach ( array( $data['start_date'], $data['end_date'] ) as $date ) {
+      if ( '' !== $date && ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $date, $parts ) ||
+        (int) $parts[1] < 1000 || ! checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] ) ) ) {
+        wp_send_json_error( __( 'Enter a valid event date.', 'eggplant' ) );
+      }
+    }
+    if ( $data['end_date'] && ( ! $data['start_date'] || $data['end_date'] < $data['start_date'] ) ) {
+      wp_send_json_error( __( 'The end date must be on or after the event date.', 'eggplant' ) );
+    }
 
     if ( $id ) {
       $ok = Eggplant_DB::update_event( $id, $data );
@@ -1164,6 +1196,9 @@ class Eggplant_Admin {
     }
     $id    = intval( $_POST['id'] ?? 0 );
     $event = Eggplant_DB::get_event( $id );
+    if ( ! empty( $event['video_id'] ) ) {
+      $event['video_name'] = get_the_title( (int) $event['video_id'] );
+    }
     $event ? wp_send_json_success( $event ) : wp_send_json_error( 'Not found.' );
   }
 

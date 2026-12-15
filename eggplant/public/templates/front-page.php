@@ -1,7 +1,7 @@
 <?php
 /**
  * Front-page template – takes over the entire WordPress page.
- * Renders the event-center portal: carousel, calendar, booking form.
+ * Shared layout for the event-center portal.
  *
  * @since 1.0.0
  * @package Eggplant
@@ -12,78 +12,23 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 $settings = Eggplant_Settings::get_all();
-$events   = Eggplant_DB::get_active_events();
-$title    = $settings['portal_title'] ?? 'Event Center';
-$floors   = Eggplant_Floor_Calendar::floor_names();
+$title    = Eggplant_Frontend::portal_title();
+$view     = Eggplant_Frontend::portal_view();
+$pages    = Eggplant_Frontend::portal_pages();
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
   <meta charset="<?php bloginfo( 'charset' ); ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?php echo esc_html( $title ); ?></title>
+  <?php if ( ! current_theme_supports( 'title-tag' ) ) : ?>
+    <title><?php echo wp_get_document_title(); ?></title>
+  <?php endif; ?>
   <?php wp_head(); ?>
 </head>
 <body class="eg-portal-page">
-
-<!-- ======================================================
-     CAROUSEL
-====================================================== -->
-<?php if ( ! empty( $events ) ) : ?>
-<section class="eg-carousel" aria-label="<?php esc_attr_e( 'Upcoming Events', 'eggplant' ); ?>">
-  <div class="eg-carousel__track" id="eg-carousel-track">
-    <?php foreach ( $events as $event ) : ?>
-    <article class="eg-carousel__slide">
-      <?php if ( $event['link_url'] ) : ?>
-        <a href="<?php echo esc_url( $event['link_url'] ); ?>" class="eg-carousel__link" target="_blank" rel="noopener noreferrer">
-      <?php endif; ?>
-
-      <?php if ( $event['image_url'] ) : ?>
-        <div class="eg-carousel__img-wrap">
-          <img src="<?php echo esc_url( $event['image_url'] ); ?>" alt="<?php echo esc_attr( $event['title'] ); ?>" loading="lazy">
-        </div>
-      <?php endif; ?>
-
-      <div class="eg-carousel__content">
-        <h2 class="eg-carousel__title"><?php echo esc_html( $event['title'] ); ?></h2>
-        <?php if ( $event['description'] ) : ?>
-          <p class="eg-carousel__desc"><?php echo wp_kses_post( $event['description'] ); ?></p>
-        <?php endif; ?>
-        <?php if ( $event['start_date'] ) : ?>
-          <p class="eg-carousel__date">
-            <?php
-            echo esc_html(
-              date_i18n( get_option( 'date_format' ), strtotime( $event['start_date'] ) ) .
-              ( $event['end_date'] ? ' – ' . date_i18n( get_option( 'date_format' ), strtotime( $event['end_date'] ) ) : '' )
-            );
-            ?>
-          </p>
-        <?php endif; ?>
-      </div>
-
-      <?php if ( $event['link_url'] ) : ?>
-        </a>
-      <?php endif; ?>
-      <?php if ( ! empty( $event['ticket_url'] ) && esc_url( $event['ticket_url'], array( 'http', 'https' ) ) ) : ?>
-        <a href="<?php echo esc_url( $event['ticket_url'], array( 'http', 'https' ) ); ?>" class="eg-btn eg-btn--primary eg-carousel__tickets" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Get Tickets', 'eggplant' ); ?></a>
-      <?php endif; ?>
-    </article>
-    <?php endforeach; ?>
-  </div>
-
-  <?php if ( count( $events ) > 1 ) : ?>
-  <button class="eg-carousel__btn eg-carousel__btn--prev" aria-label="<?php esc_attr_e( 'Previous', 'eggplant' ); ?>">&#10094;</button>
-  <button class="eg-carousel__btn eg-carousel__btn--next" aria-label="<?php esc_attr_e( 'Next', 'eggplant' ); ?>">&#10095;</button>
-  <div class="eg-carousel__dots" id="eg-carousel-dots">
-    <?php foreach ( $events as $i => $_ ) : ?>
-    <button class="eg-carousel__dot <?php echo $i === 0 ? 'eg-carousel__dot--active' : ''; ?>"
-            aria-label="<?php /* translators: %d: slide number */ echo esc_attr( sprintf( __( 'Slide %d', 'eggplant' ), $i + 1 ) ); ?>"
-            data-index="<?php echo esc_attr( $i ); ?>"></button>
-    <?php endforeach; ?>
-  </div>
-  <?php endif; ?>
-</section>
-<?php endif; ?>
+<?php wp_body_open(); ?>
+<a class="eg-skip-link" href="#eg-main"><?php esc_html_e( 'Skip to content', 'eggplant' ); ?></a>
 
 <!-- ======================================================
      ADMIN QUICK LINKS (visible to admins only)
@@ -118,19 +63,76 @@ if ( current_user_can( 'manage_options' ) ) :
 </div>
 <?php endif; ?>
 
-<!-- ======================================================
-     MAIN CONTENT: CALENDAR + BOOKING FORM
-====================================================== -->
-<main class="eg-main">
-  <div class="eg-container">
+<header class="eg-site-header">
+  <div class="eg-container eg-site-header__inner">
+    <a class="eg-site-brand" href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'home' ) ); ?>">
+      <span class="eg-site-brand__mark" aria-hidden="true"></span><?php echo esc_html( $title ); ?>
+    </a>
+    <button type="button" class="eg-menu-toggle" id="eg-menu-toggle" aria-expanded="false" aria-controls="eg-site-menu" hidden><?php esc_html_e( 'Menu', 'eggplant' ); ?><span aria-hidden="true"></span></button>
+    <nav class="eg-site-menu" id="eg-site-menu" aria-label="<?php esc_attr_e( 'Main navigation', 'eggplant' ); ?>">
+      <?php foreach ( $pages as $key => $label ) : ?>
+        <a href="<?php echo esc_url( Eggplant_Frontend::portal_url( $key ) ); ?>"<?php echo $key === $view ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+      <?php endforeach; ?>
+    </nav>
+  </div>
+</header>
 
-    <!-- FRONT PAGE INFO -->
+<main class="eg-main" id="eg-main">
+  <div class="eg-container">
+  <?php if ( 'home' === $view ) : ?>
+    <section class="eg-hero" aria-labelledby="eg-home-title">
+      <?php if ( ! empty( $settings['header_image_url'] ) ) : ?>
+        <img class="eg-hero__image" src="<?php echo esc_url( $settings['header_image_url'] ); ?>" alt="" fetchpriority="high">
+      <?php endif; ?>
+      <div class="eg-hero__content">
+        <p class="eg-eyebrow"><?php esc_html_e( 'Live events & private bookings', 'eggplant' ); ?></p>
+        <h1 id="eg-home-title"><?php echo esc_html( $title ); ?></h1>
+        <p class="eg-hero__intro"><?php esc_html_e( 'Find your next night out, or make the space yours.', 'eggplant' ); ?></p>
+        <div class="eg-portal-actions">
+          <a class="eg-portal-button" href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'events' ) ); ?>"><?php esc_html_e( 'Explore upcoming events', 'eggplant' ); ?> <span aria-hidden="true">&rarr;</span></a>
+          <a class="eg-portal-button eg-portal-button--outline" href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'bookings' ) ); ?>"><?php esc_html_e( 'Check availability', 'eggplant' ); ?></a>
+        </div>
+      </div>
+    </section>
     <?php if ( ! empty( $settings['front_page_info'] ) ) : ?>
-    <div class="eg-front-info">
+    <div class="eg-portal-panel eg-portal-copy eg-front-info">
       <?php echo wp_kses_post( $settings['front_page_info'] ); ?>
     </div>
     <?php endif; ?>
+    <div class="eg-home-links">
+      <a href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'about' ) ); ?>"><span class="eg-eyebrow"><?php esc_html_e( 'The venue', 'eggplant' ); ?></span><strong><?php esc_html_e( 'Get to know the space', 'eggplant' ); ?> <span aria-hidden="true">&nearr;</span></strong></a>
+      <a href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'bookings' ) ); ?>"><span class="eg-eyebrow"><?php esc_html_e( 'Private bookings', 'eggplant' ); ?></span><strong><?php esc_html_e( 'Plan an event of your own', 'eggplant' ); ?> <span aria-hidden="true">&nearr;</span></strong></a>
+    </div>
+  <?php else : ?>
+    <div class="eg-page-heading">
+      <p class="eg-eyebrow"><?php echo esc_html( $title ); ?></p>
+      <h1><?php echo esc_html( $pages[ $view ] ); ?></h1>
+      <?php if ( 'events' === $view ) : ?>
+        <p><?php esc_html_e( 'Find out what’s on and pick your next night out.', 'eggplant' ); ?></p>
+      <?php elseif ( 'bookings' === $view ) : ?>
+        <p><?php echo ! empty( $settings['show_booking_form'] )
+          ? esc_html__( 'Find an open date, choose your space, and send us a booking request.', 'eggplant' )
+          : esc_html__( 'Check which dates and spaces are available.', 'eggplant' ); ?></p>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
 
+  <?php if ( 'about' === $view ) : ?>
+    <div class="eg-portal-panel eg-portal-copy">
+      <?php if ( ! empty( $settings['about_info'] ) ) : ?>
+        <?php echo wp_kses_post( wpautop( $settings['about_info'] ) ); ?>
+      <?php else : ?>
+        <p><?php esc_html_e( 'Join us for an upcoming event or explore availability for your own booking.', 'eggplant' ); ?></p>
+      <?php endif; ?>
+      <div class="eg-portal-actions">
+        <a class="eg-portal-button" href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'events' ) ); ?>"><?php esc_html_e( 'Upcoming Events', 'eggplant' ); ?></a>
+        <a class="eg-portal-button eg-portal-button--outline" href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'bookings' ) ); ?>"><?php esc_html_e( 'Bookings', 'eggplant' ); ?></a>
+      </div>
+    </div>
+  <?php elseif ( 'events' === $view ) : ?>
+    <?php include __DIR__ . '/upcoming-events.php'; ?>
+  <?php elseif ( 'bookings' === $view ) : ?>
+    <?php $floors = Eggplant_Floor_Calendar::floor_names(); ?>
     <?php include __DIR__ . '/calendar.php'; ?>
 
     <!-- BOOKING FORM -->
@@ -187,12 +189,17 @@ if ( current_user_can( 'manage_options' ) ) :
       </form>
     </section>
     <?php endif; ?>
-
-  </div><!-- .eg-container -->
+    <?php include __DIR__ . '/event-modal.php'; ?>
+  <?php endif; ?>
+  </div>
 </main>
 
-<?php include __DIR__ . '/event-modal.php'; ?>
-
+<footer class="eg-site-footer">
+  <div class="eg-container">
+    <span><?php echo esc_html( $title ); ?></span>
+    <a href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'events' ) ); ?>"><?php esc_html_e( 'See what’s on', 'eggplant' ); ?> <span aria-hidden="true">&nearr;</span></a>
+  </div>
+</footer>
 <?php wp_footer(); ?>
 </body>
 </html>

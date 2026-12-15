@@ -205,19 +205,21 @@ class Eggplant_DB {
   }
 
   /**
-   * Get all active events sorted by sort_order.
+   * Get published, dated events that have not ended, in chronological order.
    *
    * @return array<int,array<string,mixed>>
    */
-  public static function get_active_events(): array {
+  public static function get_upcoming_events(): array {
     global $wpdb;
     $today   = current_time( 'Y-m-d' );
     $results = $wpdb->get_results(
       $wpdb->prepare(
         "SELECT * FROM {$wpdb->prefix}eggplant_events
           WHERE active = 1
-            AND (end_date IS NULL OR end_date = '' OR end_date >= %s)
-          ORDER BY sort_order ASC, id ASC",
+            AND start_date >= '1000-01-01'
+            AND (start_date >= %s OR end_date >= %s)
+          ORDER BY start_date ASC, sort_order ASC, id ASC",
+        $today,
         $today
       ),
       ARRAY_A
@@ -254,6 +256,7 @@ class Eggplant_DB {
         'title'       => sanitize_text_field( $data['title']       ?? '' ),
         'description' => wp_kses_post( $data['description']        ?? '' ),
         'image_url'   => esc_url_raw( $data['image_url']           ?? '' ),
+        'video_id'    => (int) ( $data['video_id'] ?? 0 ),
         'link_url'    => esc_url_raw( $data['link_url']            ?? '' ),
         'ticket_url'  => esc_url_raw( $data['ticket_url']          ?? '' ),
         'start_date'  => sanitize_text_field( $data['start_date']  ?? '' ) ?: null,
@@ -262,7 +265,7 @@ class Eggplant_DB {
         'active'      => isset( $data['active'] ) ? (int) $data['active'] : 1,
         'source_slot_id' => isset( $data['source_slot_id'] ) ? (int) $data['source_slot_id'] : null,
       ),
-      array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d' )
+      array( '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%d' )
     );
     return $result ? $wpdb->insert_id : false;
   }
@@ -281,6 +284,7 @@ class Eggplant_DB {
         'title'       => sanitize_text_field( $data['title']       ?? '' ),
         'description' => wp_kses_post( $data['description']        ?? '' ),
         'image_url'   => esc_url_raw( $data['image_url']           ?? '' ),
+        'video_id'    => (int) ( $data['video_id'] ?? 0 ),
         'link_url'    => esc_url_raw( $data['link_url']            ?? '' ),
         'ticket_url'  => esc_url_raw( $data['ticket_url']          ?? '' ),
         'start_date'  => sanitize_text_field( $data['start_date']  ?? '' ) ?: null,
@@ -289,7 +293,7 @@ class Eggplant_DB {
         'active'      => isset( $data['active'] ) ? (int) $data['active'] : 1,
       ),
       array( 'id' => $id ),
-      array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d' ),
+      array( '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%d' ),
       array( '%d' )
     );
     return $result !== false;
