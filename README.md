@@ -1,13 +1,18 @@
 # Eggplant Event Portal
 
-A WordPress plugin that transforms your site into a full-screen event-center portal with a carousel, availability calendar, booking-request form, and a complete admin panel.
+A WordPress plugin that gives your venue a homepage, About page, Upcoming Events listing, and Bookings page with an availability calendar and request form.
+
+## Public Portal
+
+- In **Event Portal → Settings**, set the **Portal Title**, upload or choose a **Homepage Header Image**, and add copy for **About Page** and **Front Page Info**. Portal navigation works without creating WordPress pages or changing permalinks.
+- The **Bookings** page contains the availability calendar and the optional booking request form. The **Staff** quick-links bar appears above public navigation only for logged-in administrators.
 
 ## Floor Calendar (Two Floors, One Booking Per Day)
 
 - Administrators can use `/wp-admin/admin.php?page=eggplant-availability` to see the public calendar and click an available or blocked floor to toggle its availability. Past dates, events, and time-slot reservations cannot be changed here; manage those on the Floor Calendar or Time Slots pages.
 - Name your two floors in `/wp-admin/admin.php?page=eggplant-settings` (Floor 1 / Floor 2 Name) and choose the Private, Public and Unavailable calendar colors.
 - Manage bookings in `/wp-admin/admin.php?page=eggplant-floor-calendar`. Click a floor on any day to mark it **Booked** (as a **PRIVATE EVENT** or **PUBLIC EVENT**), **Unavailable**, or **Available** again.
-- Public events can have a title, times, description, image and tickets/info link. Visitors click a PUBLIC EVENT on the front-page calendar to see these details in a pop-up. Private event details and internal notes are never sent to the public site.
+- Public events can have a title, times, description, image and tickets/info link. Visitors click a PUBLIC EVENT on the Bookings calendar to see these details in a pop-up. Private event details and internal notes are never sent to the public site.
 - Use **Block Out Recurring Days** to block every selected weekday (e.g. every Tuesday, or Tue/Wed/Thu) on one or both floors for this week, this month, the month shown, the rest of the year, next year, or any custom range. Days that are already booked are skipped. **Unblock** removes only blocked days.
 - Visitors choose the main floor, upstairs, or both floors when requesting a full-day booking; no preferred time is needed. Both floors can only be requested when both are available. Approving a request in Booking Requests books the requested floor(s) as a PRIVATE EVENT, and changing it from Approved frees them again.
 
@@ -24,9 +29,11 @@ A WordPress plugin that transforms your site into a full-screen event-center por
 
 ## Events / Ads
 
-- Add a **Ticket Sales URL** when creating or editing an event or advertisement to show a **Get Tickets** button in its carousel slide. The existing Link URL remains a separate link for the slide. Refreshing an advertisement from a time slot replaces its ticket URL with the slot's URL.
+- **Upcoming Events** lists active ads from **Events / Ads** by event date, earliest first. A start date is required for public display; past dates drop off after their last day. **Sort Order** breaks ties for events on the same date.
+- Use **Upload / Choose Image** for event artwork and **Upload / Choose Video** for an optional short MP4 or WebM clip from the Media Library. An event image opens its clip on click; without a clip, the image is shown on its own. Video uploads follow WordPress's upload limits.
+- **Ticket Sales URL** adds a **Get Tickets** button; **Link URL** remains a separate **Event Details** link. Refreshing an advertisement from a time slot replaces its ticket URL with the slot's URL and keeps its clip.
 
-Run the standalone regressions with `php tests/time-slots.php` (requires `pdo_sqlite`), `node tests/time-slots-admin.js`, and `node tests/availability-calendar.js`.
+Run the standalone regressions with `php tests/front-page.php`, `php tests/time-slots.php` (requires `pdo_sqlite`), `node tests/time-slots-admin.js`, and `node tests/availability-calendar.js`.
 
 ## Staff Clock and Payroll
 

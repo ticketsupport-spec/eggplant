@@ -7,6 +7,15 @@
   const ajaxUrl = EggplantAdmin.ajaxUrl;
   const nonce   = EggplantAdmin.nonce;
 
+  $('.eg-choose-image').on('click', function () {
+    const input = document.getElementById(this.dataset.input);
+    const frame = wp.media({ title: this.textContent, library: { type: 'image' }, multiple: false });
+    frame.on('select', function () {
+      input.value = frame.state().get('selection').first().get('url');
+    });
+    frame.open();
+  });
+
   /* ── Native date inputs are used; no datepicker initialization needed ── */
 
   /* ================================================================
@@ -230,6 +239,22 @@
   /* ================================================================
      EVENTS PAGE
   ================================================================ */
+  function setEventVideo(id, name) {
+    $('#eg-event-video-id').val(id || '');
+    $('#eg-event-video-name').text(name || '');
+    $('#eg-remove-video').prop('disabled', !id);
+  }
+
+  $('#eg-choose-video').on('click', function () {
+    const frame = wp.media({ title: this.textContent, library: { type: ['video/mp4', 'video/webm'] }, multiple: false });
+    frame.on('select', function () {
+      const video = frame.state().get('selection').first();
+      setEventVideo(video.id, video.get('filename'));
+    });
+    frame.open();
+  });
+
+  $('#eg-remove-video').on('click', function () { setEventVideo('', ''); });
 
   // Save (add or update)
   $('#eg-event-form').on('submit', function (e) {
@@ -245,6 +270,7 @@
       title:       $('#eg-event-title').val(),
       description: $('#eg-event-description').val(),
       image_url:   $('#eg-event-image-url').val(),
+      video_id:    $('#eg-event-video-id').val(),
       link_url:    $('#eg-event-link-url').val(),
       ticket_url:  $('#eg-event-ticket-url').val(),
       start_date:  $('#eg-event-start-date').val(),
@@ -275,6 +301,7 @@
         $('#eg-event-title').val(ev.title);
         $('#eg-event-description').val(ev.description);
         $('#eg-event-image-url').val(ev.image_url);
+        setEventVideo(Number(ev.video_id), ev.video_name);
         $('#eg-event-link-url').val(ev.link_url);
         $('#eg-event-ticket-url').val(ev.ticket_url || '');
         $('#eg-event-start-date').val(ev.start_date);
@@ -293,6 +320,7 @@
 
   function resetEventForm() {
     $('#eg-event-form')[0].reset();
+    setEventVideo('', '');
     $('#eg-event-id').val('');
     $('#eg-event-form-title').text('Add Event / Advertisement');
     $('#eg-event-submit').text('Add Event');

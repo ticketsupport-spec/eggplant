@@ -4,51 +4,65 @@
 
   if (typeof EggplantData === 'undefined') return;
 
-  const ajaxUrl       = EggplantData.ajaxUrl;
-  const nonce         = EggplantData.nonce;
-  const carouselSpeed = EggplantData.carouselSpeed || 5000;
-  const carouselAuto  = EggplantData.carouselAuto  !== false;
+  const ajaxUrl = EggplantData.ajaxUrl;
+  const nonce   = EggplantData.nonce;
 
   /* ================================================================
-     CAROUSEL
+     PORTAL NAVIGATION & EVENT VIDEO
   ================================================================ */
-  const track  = document.getElementById('eg-carousel-track');
-  const dots   = document.querySelectorAll('.eg-carousel__dot');
-  let   current = 0;
-  let   timer;
-
-  if (track) {
-    const slides = track.querySelectorAll('.eg-carousel__slide');
-    const total  = slides.length;
-
-    function goTo(index) {
-      current = (index + total) % total;
-      track.style.transform = 'translateX(-' + (current * 100) + '%)';
-      dots.forEach(function (d, i) {
-        d.classList.toggle('eg-carousel__dot--active', i === current);
-      });
+  const menuToggle = document.getElementById('eg-menu-toggle');
+  if (menuToggle) {
+    const menu = document.getElementById('eg-site-menu');
+    const mobile = window.matchMedia('(max-width: 700px)');
+    function setMenu(open) {
+      menu.hidden = mobile.matches && !open;
+      menuToggle.hidden = !mobile.matches;
+      menuToggle.setAttribute('aria-expanded', String(open));
     }
-
-    function next() { goTo(current + 1); }
-    function prev() { goTo(current - 1); }
-
-    if (total > 1) {
-      document.querySelector('.eg-carousel__btn--prev') &&
-        document.querySelector('.eg-carousel__btn--prev').addEventListener('click', function () { prev(); resetTimer(); });
-      document.querySelector('.eg-carousel__btn--next') &&
-        document.querySelector('.eg-carousel__btn--next').addEventListener('click', function () { next(); resetTimer(); });
-
-      dots.forEach(function (d) {
-        d.addEventListener('click', function () { goTo(parseInt(d.dataset.index, 10)); resetTimer(); });
-      });
-
-      function resetTimer() {
-        clearInterval(timer);
-        if (carouselAuto) timer = setInterval(next, carouselSpeed);
+    menuToggle.addEventListener('click', function () {
+      setMenu(menu.hidden);
+    });
+    menuToggle.closest('header').addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && mobile.matches && !menu.hidden) {
+        setMenu(false);
+        menuToggle.focus();
       }
+    });
+    mobile.addEventListener('change', function () { setMenu(false); });
+    setMenu(false);
+  }
 
-      if (carouselAuto) timer = setInterval(next, carouselSpeed);
-    }
+  const trailerDialog = document.getElementById('eg-trailer-dialog');
+  if (trailerDialog && typeof trailerDialog.showModal === 'function') {
+    const video = trailerDialog.querySelector('video');
+    const title = document.getElementById('eg-trailer-title');
+    const file = document.getElementById('eg-trailer-file');
+    const error = document.getElementById('eg-trailer-error');
+    let trigger;
+    document.querySelectorAll('.eg-event-card__trailer').forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        trigger = link;
+        title.textContent = link.dataset.title;
+        file.href = link.href;
+        error.hidden = true;
+        video.src = link.href;
+        trailerDialog.showModal();
+        video.play().catch(function (reason) {
+          if (trailerDialog.open && reason.name !== 'NotAllowedError' && reason.name !== 'AbortError') {
+            error.hidden = false;
+          }
+        });
+      });
+    });
+    video.addEventListener('error', function () { if (trailerDialog.open) error.hidden = false; });
+    trailerDialog.addEventListener('close', function () {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      if (trigger) trigger.focus();
+    });
   }
 
   /* ================================================================
