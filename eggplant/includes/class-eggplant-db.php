@@ -178,6 +178,30 @@ class Eggplant_DB {
 
   // ------------------------------------------------------------------ events
 
+  /** Create or refresh an advertisement without exposing internal slot notes. */
+  public static function save_slot_event( int $slot_id ): bool {
+    global $wpdb;
+    $slot = self::get_slot( $slot_id );
+    if ( ! $slot ) {
+      return false;
+    }
+    $existing = $wpdb->get_row(
+      $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}eggplant_events WHERE source_slot_id = %d", $slot_id ),
+      ARRAY_A
+    );
+    $floors = Eggplant_Floor_Calendar::booking_floor_names();
+    $data = array_merge( $existing ?: array(), array(
+      'title'       => $slot['label'] ?: __( 'Event', 'eggplant' ),
+      'description' => esc_html( $slot['slot_date'] . ' | ' . substr( $slot['start_time'], 0, 5 )
+        . ' - ' . substr( $slot['end_time'], 0, 5 ) . ' | ' . ( $floors[ $slot['floor'] ] ?? '' ) ),
+      'image_url'   => $slot['image_url'] ?? '',
+      'start_date'  => $slot['slot_date'],
+      'end_date'    => $slot['slot_date'],
+      'source_slot_id' => $slot_id,
+    ) );
+    return $existing ? self::update_event( (int) $existing['id'], $data ) : false !== self::insert_event( $data );
+  }
+
   /**
    * Get all active events sorted by sort_order.
    *
@@ -233,8 +257,9 @@ class Eggplant_DB {
         'end_date'    => sanitize_text_field( $data['end_date']    ?? '' ) ?: null,
         'sort_order'  => intval( $data['sort_order']               ?? 0 ),
         'active'      => isset( $data['active'] ) ? (int) $data['active'] : 1,
+        'source_slot_id' => isset( $data['source_slot_id'] ) ? (int) $data['source_slot_id'] : null,
       ),
-      array( '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d' )
+      array( '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d' )
     );
     return $result ? $wpdb->insert_id : false;
   }

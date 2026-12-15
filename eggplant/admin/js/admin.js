@@ -14,15 +14,17 @@
   ================================================================ */
 
   function toggleSlotPublicFields() {
-    $('.eg-slot-public-fields').prop('hidden', $('#eg-slot-visibility').val() !== 'public');
+    $('.eg-slot-public-fields').prop('hidden', $('#eg-slot-visibility').val() !== 'public' && !$('#eg-slot-add-event').prop('checked'));
   }
 
   $('#eg-slot-visibility').on('change', toggleSlotPublicFields);
+  $('#eg-slot-add-event').on('change', toggleSlotPublicFields);
 
   function resetSlotForm() {
     $('#eg-add-slot-form')[0].reset();
     $('#eg-slot-id').val('');
     $('#eg-slot-visibility').val('private');
+    $('#eg-slot-add-event').prop('checked', false);
     $('#eg-slot-image').val('').trigger('change');
     toggleSlotPublicFields();
     $('#eg-slot-form-title').text('Add Time Slot');
@@ -52,6 +54,7 @@
         $('#eg-slot-floor').val(slot.floor);
         $('#eg-slot-label').val(slot.label);
         $('#eg-slot-notes').val(slot.notes || '');
+        $('#eg-slot-add-event').prop('checked', false);
         $('#eg-slot-status').val(slot.status);
         $('#eg-slot-visibility').val(slot.visibility === 'public' ? 'public' : 'private');
         $('#eg-slot-image').val(slot.image_url || '').trigger('change');
@@ -86,21 +89,43 @@
       notes:      $('#eg-slot-notes').val(),
       status:     $('#eg-slot-status').val(),
       visibility: $('#eg-slot-visibility').val(),
-      image_url:  $('#eg-slot-image').val()
+      image_url:  $('#eg-slot-image').val(),
+      add_event:  $('#eg-slot-add-event').prop('checked') ? 1 : 0
     }).done(function (res) {
       if (res.success) {
-        msg.addClass('eg-msg--success').text(id ? 'Slot updated!' : 'Slot added!');
+        msg.addClass('eg-msg--success').text($('#eg-slot-add-event').prop('checked') ? 'Slot and Events / Ads saved!' : (id ? 'Slot updated!' : 'Slot added!'));
         resetSlotForm();
         reloadSlotsTable();
         $(document).trigger('eggplant:slots-changed');
       } else {
-        msg.addClass('eg-msg--error').text('Error: ' + (res.data || 'Unknown error'));
+        if (res.data && res.data.slot_id) {
+          $('#eg-slot-id').val(res.data.slot_id);
+          $('#eg-slot-submit').text('Save Changes');
+          $('#eg-slot-cancel').prop('hidden', false);
+          reloadSlotsTable();
+          $(document).trigger('eggplant:slots-changed');
+        }
+        msg.addClass('eg-msg--error').text('Error: ' + ((res.data && res.data.message) || res.data || 'Unknown error'));
       }
     }).fail(function () {
       msg.addClass('eg-msg--error').text('Network error.');
     }).always(function () {
       submit.prop('disabled', false);
     });
+  });
+
+  $(document).on('click', '.eg-slot-add-event', function () {
+    if (!confirm('Add / update Events / Ads using this slot\'s label, image, date, times and floor? This information will be public; admin-only notes are not copied.')) return;
+    const button = $(this).prop('disabled', true);
+    const msg = $('#eg-add-slot-msg');
+    $.post(ajaxUrl, { action: 'eggplant_admin_update_slot', nonce: nonce, id: button.data('id'), add_event: 1 })
+      .done(function (res) {
+        msg.removeClass('eg-msg--success eg-msg--error')
+          .addClass(res.success ? 'eg-msg--success' : 'eg-msg--error')
+          .text(res.success ? 'Events / Ads saved!' : ((res.data && res.data.message) || res.data || 'Could not save Events / Ads.'));
+      }).fail(function () {
+        msg.addClass('eg-msg--error').text('Could not save Events / Ads. Network error.');
+      }).always(function () { button.prop('disabled', false); });
   });
 
   // Update slot status, floor or event type inline.
@@ -168,6 +193,7 @@
           '<td>' + esc(s.slot_date) +
             '<div class="eg-slot-actions">' +
               '<button type="button" class="button eg-edit-slot" data-id="' + s.id + '">Edit</button>' +
+              '<button type="button" class="button eg-slot-add-event" data-id="' + s.id + '">Add / Update Events / Ads</button>' +
               '<button type="button" class="button eg-delete-slot" data-id="' + s.id + '">Delete</button>' +
             '</div></td>' +
           '<td>' + esc(s.start_time.slice(0,5)) + '</td>' +

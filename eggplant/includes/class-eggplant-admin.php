@@ -334,6 +334,11 @@ class Eggplant_Admin {
             </div>
             <p class="description"><?php esc_html_e( 'When booked, the image covers this day on the public and admin calendars. Leave empty to use the Public Event color.', 'eggplant' ); ?></p>
           </div>
+          <div class="eg-form-row">
+            <label for="eg-slot-add-event"><?php esc_html_e( 'Events / Ads', 'eggplant' ); ?></label>
+            <label><input type="checkbox" id="eg-slot-add-event"> <?php esc_html_e( 'Also add / update Events / Ads for this slot', 'eggplant' ); ?></label>
+          </div>
+          <p class="description"><?php esc_html_e( 'Publishes the label, image, date, times and floor in Events / Ads, even for a private slot. Admin-only notes are never copied. Leave unchecked to keep Events / Ads unchanged.', 'eggplant' ); ?></p>
           <button type="submit" class="button button-primary" id="eg-slot-submit"><?php esc_html_e( 'Add Slot', 'eggplant' ); ?></button>
           <button type="button" class="button" id="eg-slot-cancel" hidden><?php esc_html_e( 'Cancel', 'eggplant' ); ?></button>
           <span class="eg-msg" id="eg-add-slot-msg"></span>
@@ -379,6 +384,7 @@ class Eggplant_Admin {
             <?php echo esc_html( $slot['slot_date'] ); ?>
             <div class="eg-slot-actions">
               <button type="button" class="button eg-edit-slot" data-id="<?php echo esc_attr( $slot['id'] ); ?>"><?php esc_html_e( 'Edit', 'eggplant' ); ?></button>
+              <button type="button" class="button eg-slot-add-event" data-id="<?php echo esc_attr( $slot['id'] ); ?>"><?php esc_html_e( 'Add / Update Events / Ads', 'eggplant' ); ?></button>
               <button type="button" class="button eg-delete-slot" data-id="<?php echo esc_attr( $slot['id'] ); ?>"><?php esc_html_e( 'Delete', 'eggplant' ); ?></button>
             </div>
           </td>
@@ -991,6 +997,7 @@ class Eggplant_Admin {
 
     $id = Eggplant_DB::insert_slot( $this->slot_data_from_request() );
     if ( $id ) {
+      $this->maybe_save_slot_event( (int) $id );
       wp_send_json_success( array( 'id' => $id ) );
     } else {
       wp_send_json_error( 'Could not insert slot.' );
@@ -1040,6 +1047,12 @@ class Eggplant_Admin {
     if ( ! Eggplant_DB::get_slot( $id ) ) {
       wp_send_json_error( __( 'Time slot not found. Refresh the page and try again.', 'eggplant' ) );
     }
+    if ( '1' === (string) ( $_POST['add_event'] ?? '' )
+      && ! isset( $_POST['slot_date'] ) && ! isset( $_POST['floor'] )
+      && ! isset( $_POST['visibility'] ) && ! isset( $_POST['status'] ) ) {
+      $this->maybe_save_slot_event( $id );
+      wp_send_json_success();
+    }
     $status = sanitize_text_field( wp_unslash( $_POST['status'] ?? '' ) );
     if ( isset( $_POST['slot_date'] ) ) {
       $ok = Eggplant_DB::update_slot( $id, $this->slot_data_from_request() );
@@ -1050,7 +1063,20 @@ class Eggplant_Admin {
     } else {
       $ok = Eggplant_DB::update_slot_status( $id, $status );
     }
-    $ok ? wp_send_json_success() : wp_send_json_error( 'Update failed.' );
+    if ( ! $ok ) {
+      wp_send_json_error( 'Update failed.' );
+    }
+    $this->maybe_save_slot_event( $id );
+    wp_send_json_success();
+  }
+
+  private function maybe_save_slot_event( int $id ): void {
+    if ( '1' === (string) ( $_POST['add_event'] ?? '' ) && ! Eggplant_DB::save_slot_event( $id ) ) {
+      wp_send_json_error( array(
+        'message' => __( 'The time slot is saved, but Events / Ads could not be saved. Try Add / Update Events / Ads again.', 'eggplant' ),
+        'slot_id' => $id,
+      ) );
+    }
   }
 
   public function ajax_delete_slot(): void {
