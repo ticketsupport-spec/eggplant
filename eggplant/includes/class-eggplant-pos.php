@@ -629,10 +629,11 @@ class Eggplant_POS {
                       data-cat="<?php echo esc_attr( $item['category'] ); ?>">
                 <span class="eg-pos__item-name"><?php echo esc_html( $item['name'] ); ?></span>
                 <span class="eg-pos__item-price">
-                  $<?php echo number_format( (float) $item['price'], 2 ); ?>
-                  <?php if ( (float) $item['tax_rate'] > 0 ) : ?>
-                    <small>(+<?php echo esc_html( $item['tax_rate'] ); ?>% <?php esc_html_e( 'tax', 'eggplant' ); ?>)</small>
-                  <?php endif; ?>
+                  $<?php
+                  $item_price = (float) $item['price'];
+                  $item_tax   = round( $item_price * ( (float) $item['tax_rate'] / 100 ), 2 );
+                  echo number_format( $item_price + $item_tax, 2 );
+                  ?>
                 </span>
                 <?php if ( (int) $item['stock_quantity'] <= 0 ) : ?>
                   <span class="eg-pos__item-oos"><?php esc_html_e( 'Out of stock', 'eggplant' ); ?></span>
