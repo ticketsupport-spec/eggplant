@@ -99,6 +99,7 @@ body:not(.wp-admin) {
 .eg-carousel__title   { font-size: 1.6rem; color: var(--eg-primary, #e63946); margin-bottom: .4rem; }
 .eg-carousel__desc    { font-size: .95rem; opacity: .85; margin-bottom: .4rem; }
 .eg-carousel__date    { font-size: .85rem; color: var(--eg-secondary, #457b9d); font-weight: 600; }
+.eg-carousel__tickets { flex: 0 0 auto; text-decoration: none; }
 
 .eg-carousel__btn {
   position: absolute;

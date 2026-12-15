@@ -451,6 +451,11 @@ class Eggplant_Admin {
             <input type="url" id="eg-event-link-url">
           </div>
           <div class="eg-form-row">
+            <label for="eg-event-ticket-url"><?php esc_html_e( 'Ticket Sales URL', 'eggplant' ); ?></label>
+            <input type="url" id="eg-event-ticket-url">
+            <p class="description"><?php esc_html_e( 'Adds a Get Tickets button to this event or advertisement.', 'eggplant' ); ?></p>
+          </div>
+          <div class="eg-form-row">
             <label><?php esc_html_e( 'Start Date', 'eggplant' ); ?></label>
             <input type="date" id="eg-event-start-date">
           </div>
@@ -1116,6 +1121,7 @@ class Eggplant_Admin {
       'description' => wp_kses_post( wp_unslash( $_POST['description']        ?? '' ) ),
       'image_url'   => esc_url_raw( wp_unslash( $_POST['image_url']           ?? '' ) ),
       'link_url'    => esc_url_raw( wp_unslash( $_POST['link_url']            ?? '' ) ),
+      'ticket_url'  => esc_url_raw( wp_unslash( $_POST['ticket_url']          ?? '' ) ),
       'start_date'  => sanitize_text_field( wp_unslash( $_POST['start_date']  ?? '' ) ),
       'end_date'    => sanitize_text_field( wp_unslash( $_POST['end_date']    ?? '' ) ),
       'sort_order'  => intval( $_POST['sort_order'] ?? 0 ),

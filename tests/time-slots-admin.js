@@ -40,6 +40,11 @@ function $(selector) {
     html(value) { this.content = value; return this; },
     prop(key, value) { if (value === undefined) return this.properties[key]; this.properties[key] = value; return this; },
     data(key) { return this.dataValues[key]; },
+    is() { return !!this.properties.checked; },
+    show() { return this; },
+    hide() { return this; },
+    offset() { return { top: 0 }; },
+    animate() { return this; },
     hasClass(key) { return this.classes.has(key); },
     addClass() { return this; },
     removeClass() { return this; },
@@ -173,4 +178,21 @@ assert.equal($('#eg-slot-date').val(), '2026-11-12', 'Partial failures must reta
 assert.equal($('#eg-slot-add-event').prop('checked'), true, 'Partial failures must retain the opt-in for retry.');
 assert.match($('#eg-add-slot-msg').content, /advertisement failed/);
 assert.equal(calendarRefreshes, 7, 'A saved slot must refresh the calendar even if the ad failed.');
+
+let eventPayload;
+$.post = (url, payload) => {
+  if (payload.action === 'eggplant_admin_get_event') return response({ success: true, data: {
+    id: '10', title: 'Concert', description: '', image_url: '', link_url: 'https://example.com/info',
+    ticket_url: 'https://example.com/tickets', start_date: '', end_date: '', sort_order: 0, active: 1
+  } });
+  eventPayload = payload;
+  return response({ success: false, data: 'Test failure' });
+};
+const eventButton = $('event-button');
+eventButton.dataValues.id = '10';
+handlers.get('click:.eg-edit-event').call(eventButton);
+assert.equal($('#eg-event-ticket-url').val(), 'https://example.com/tickets', 'Editing must load the ticket URL.');
+$('#eg-event-ticket-url').val('https://example.com/new');
+handlers.get('submit:#eg-event-form')({ preventDefault() {} });
+assert.equal(eventPayload.ticket_url, 'https://example.com/new', 'Saving must submit the edited ticket URL.');
 console.log('Time-slot admin interactions passed.');

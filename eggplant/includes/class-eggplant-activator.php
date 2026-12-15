@@ -73,6 +73,7 @@ class Eggplant_Activator {
       description TEXT,
       image_url   TEXT,
       link_url    TEXT,
+      ticket_url  TEXT,
       start_date  DATE,
       end_date    DATE,
       sort_order              INT NOT NULL DEFAULT 0,
@@ -426,6 +427,7 @@ class Eggplant_Activator {
     self::ensure_column( 'eggplant_time_slots', 'image_url', 'TEXT' );
     self::ensure_column( 'eggplant_time_slots', 'notes', 'TEXT' );
     self::ensure_column( 'eggplant_events', 'source_slot_id', 'BIGINT UNSIGNED NULL UNIQUE' );
+    self::ensure_column( 'eggplant_events', 'ticket_url', 'TEXT' );
     dbDelta( $sql_tasks );
     if ( defined( 'WP_DEBUG' ) && WP_DEBUG && ! empty( $wpdb->last_error ) ) {
       error_log( 'Eggplant dbDelta error (eggplant_tasks): ' . $wpdb->last_error );

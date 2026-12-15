@@ -244,6 +244,7 @@
       description: $('#eg-event-description').val(),
       image_url:   $('#eg-event-image-url').val(),
       link_url:    $('#eg-event-link-url').val(),
+      ticket_url:  $('#eg-event-ticket-url').val(),
       start_date:  $('#eg-event-start-date').val(),
       end_date:    $('#eg-event-end-date').val(),
       sort_order:  $('#eg-event-sort').val(),
@@ -273,6 +274,7 @@
         $('#eg-event-description').val(ev.description);
         $('#eg-event-image-url').val(ev.image_url);
         $('#eg-event-link-url').val(ev.link_url);
+        $('#eg-event-ticket-url').val(ev.ticket_url || '');
         $('#eg-event-start-date').val(ev.start_date);
         $('#eg-event-end-date').val(ev.end_date);
         $('#eg-event-sort').val(ev.sort_order);

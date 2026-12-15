@@ -326,6 +326,25 @@ $wpdb->query( "CREATE TABLE wp_eggplant_events (
   title TEXT, description TEXT, image_url TEXT, link_url TEXT, start_date TEXT,
   end_date TEXT, sort_order INTEGER, active INTEGER
 )" );
+$migration->invoke( null, 'eggplant_events', 'ticket_url', 'TEXT' );
+$migration->invoke( null, 'eggplant_events', 'ticket_url', 'TEXT' );
+$event_response = request( $admin, 'ajax_save_event', array(
+  'title' => 'Ticketed event', 'link_url' => 'https://example.com/info', 'ticket_url' => 'https://example.com/buy',
+) );
+expect( $event_response->success, 'Creating an event with a ticket URL must succeed.' );
+$event_id = (int) $event_response->data['id'];
+expect( 'https://example.com/buy' === Eggplant_DB::get_event( $event_id )['ticket_url'], 'Ticket URL must be saved.' );
+expect( request( $admin, 'ajax_save_event', array(
+  'id' => $event_id, 'title' => 'Ticketed event', 'ticket_url' => 'https://example.com/new',
+) )->success && 'https://example.com/new' === Eggplant_DB::get_event( $event_id )['ticket_url'], 'Ticket URL must be editable.' );
+expect( request( $admin, 'ajax_save_event', array(
+  'id' => $event_id, 'title' => 'Ticketed event', 'ticket_url' => '',
+) )->success && '' === Eggplant_DB::get_event( $event_id )['ticket_url'], 'Ticket URL must be clearable.' );
+Eggplant_DB::delete_event( $event_id );
+ob_start();
+$admin->page_events();
+$events_html = ob_get_clean();
+expect( false !== strpos( $events_html, 'id="eg-event-ticket-url"' ), 'Events / Ads must provide a ticket URL field.' );
 $ad_slot = array_merge( $public_slot, array(
   'visibility' => 'private', 'notes' => 'CONFIDENTIAL REQUEST', 'add_event' => '1',
 ) );
@@ -342,7 +361,7 @@ expect( false !== strpos( $ad['description'], '18:30 - 23:30' )
   && false !== strpos( $ad['description'], 'Both Floors' )
   && false === strpos( json_encode( $ad ), 'CONFIDENTIAL' ), 'Advertisements must copy times/floor, never internal notes.' );
 Eggplant_DB::update_event( (int) $ad['id'], array_merge( $ad, array(
-  'link_url' => 'https://example.com/tickets', 'sort_order' => 5, 'active' => 0,
+  'link_url' => 'https://example.com/info', 'ticket_url' => 'https://example.com/tickets', 'sort_order' => 5, 'active' => 0,
 ) ) );
 expect( request( $admin, 'ajax_update_slot', array_merge( $ad_slot, array(
   'id' => $ad_slot_id, 'label' => 'Changed title', 'image_url' => '', 'slot_date' => '2026-11-21',
@@ -351,7 +370,8 @@ $events = Eggplant_DB::get_all_events();
 expect( 1 === count( $events ) && 'Changed title' === $events[0]['title']
   && '' === $events[0]['image_url'] && '2026-11-21' === $events[0]['start_date'],
   'Repeated opt-ins must update, not duplicate, the advertisement.' );
-expect( 'https://example.com/tickets' === $events[0]['link_url'] && 5 === (int) $events[0]['sort_order']
+expect( 'https://example.com/info' === $events[0]['link_url'] && 'https://example.com/tickets' === $events[0]['ticket_url']
+  && 5 === (int) $events[0]['sort_order']
   && 0 === (int) $events[0]['active'], 'Refreshing must preserve ad-only settings.' );
 expect( request( $admin, 'ajax_update_slot', array_merge( $ad_slot, array(
   'id' => $ad_slot_id, 'label' => 'Slot only', 'add_event' => '0',
