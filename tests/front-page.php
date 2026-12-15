@@ -79,6 +79,9 @@ expect( false === strpos( $public_page, 'eg-admin-links' ), 'Non-admin users sho
 $home = render_front_page( false, array( 'portal_title' => 'Stage & Hall', 'header_image_url' => 'https://example.test/venue.jpg' ) );
 expect( false !== strpos( $home, '<h1 id="eg-home-title">Stage &amp; Hall</h1>' ) && false !== strpos( $home, 'src="https://example.test/venue.jpg"' ),
   'Home must render the configured title and header image.' );
+expect( false !== strpos( $home, 'class="eg-hero eg-hero--with-image"' )
+  && false === strpos( render_front_page( false, array() ), 'eg-hero--with-image' ),
+  'Only a home hero with an image should use the image layout.' );
 expect( false === strpos( $home, 'eg-calendar-grid' ), 'The availability calendar belongs on Bookings.' );
 $about = render_front_page( false, array( 'about_info' => 'Venue details' ), 'about' );
 expect( false !== strpos( $about, '<h1>About</h1>' ) && false !== strpos( $about, '<p>Venue details</p>' ), 'About must show its configured content.' );
