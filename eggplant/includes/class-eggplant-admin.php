@@ -862,6 +862,20 @@ class Eggplant_Admin {
               </td>
             </tr>
             <tr>
+              <th><label for="eg-home-title-size"><?php esc_html_e( 'Homepage Title Size (Desktop)', 'eggplant' ); ?></label></th>
+              <td>
+                <input type="number" id="eg-home-title-size" name="home_title_size" value="<?php echo esc_attr( $settings['home_title_size'] ); ?>" min="36" max="120" step="1"> px
+                <p class="description"><?php esc_html_e( 'Reduce this value if the homepage title wraps on desktop. Mobile title sizing remains responsive.', 'eggplant' ); ?></p>
+              </td>
+            </tr>
+            <tr>
+              <th><label for="eg-hero-image-max-height"><?php esc_html_e( 'Hero with Image Max Height', 'eggplant' ); ?></label></th>
+              <td>
+                <input type="number" id="eg-hero-image-max-height" name="hero_image_max_height" value="<?php echo esc_attr( $settings['hero_image_max_height'] ); ?>" min="240" max="1000" step="1" placeholder="<?php esc_attr_e( 'No limit', 'eggplant' ); ?>"> px
+                <p class="description"><?php esc_html_e( 'Optional. Set a maximum height in pixels for the homepage hero when it has an image. Leave blank to keep the responsive default.', 'eggplant' ); ?></p>
+              </td>
+            </tr>
+            <tr>
               <th><label for="eg-home-tagline"><?php esc_html_e( 'Homepage Tagline', 'eggplant' ); ?></label></th>
               <td><input type="text" id="eg-home-tagline" name="home_tagline" value="<?php echo esc_attr( $settings['home_tagline'] ); ?>" class="regular-text"></td>
             </tr>
@@ -1009,6 +1023,9 @@ class Eggplant_Admin {
     $font_options              = Eggplant_Settings::portal_title_font_options();
     $font_key                  = sanitize_key( wp_unslash( $_POST['portal_title_font'] ?? 'georgia' ) );
     $data['portal_title_font'] = isset( $font_options[ $font_key ] ) ? $font_key : 'georgia';
+    $data['home_title_size']   = max( 36, min( 120, absint( wp_unslash( $_POST['home_title_size'] ?? 120 ) ) ) );
+    $hero_image_max_height     = sanitize_text_field( wp_unslash( $_POST['hero_image_max_height'] ?? '' ) );
+    $data['hero_image_max_height'] = '' === $hero_image_max_height ? 0 : max( 240, min( 1000, absint( $hero_image_max_height ) ) );
     $data['home_tagline']      = sanitize_text_field( wp_unslash( $_POST['home_tagline'] ?? '' ) );
     $data['home_intro']        = sanitize_text_field( wp_unslash( $_POST['home_intro'] ?? '' ) );
     $data['contact_email']     = sanitize_email( wp_unslash( $_POST['contact_email']          ?? '' ) );
