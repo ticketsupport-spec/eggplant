@@ -147,9 +147,12 @@ $migration->invoke( null, 'eggplant_time_slots', 'visibility', "VARCHAR(10) NOT 
 $migration->invoke( null, 'eggplant_time_slots', 'image_url', 'TEXT' );
 $migration->invoke( null, 'eggplant_time_slots', 'notes', 'TEXT' );
 $migration->invoke( null, 'eggplant_time_slots', 'notes', 'TEXT' );
+$migration->invoke( null, 'eggplant_time_slots', 'ticket_url', 'TEXT' );
+$migration->invoke( null, 'eggplant_time_slots', 'ticket_url', 'TEXT' );
 expect( 'both' === Eggplant_DB::get_slot( 1 )['floor'], 'Upgrade must preserve existing slots and default to both floors.' );
 expect( 'private' === Eggplant_DB::get_slot( 1 )['visibility'], 'Upgraded slots must default to private events.' );
 expect( empty( Eggplant_DB::get_slot( 1 )['notes'] ), 'Upgraded slots must start with empty notes.' );
+expect( null === Eggplant_DB::get_slot( 1 )['ticket_url'], 'Upgraded slots without ads must have no ticket URL.' );
 $wpdb->query( "CREATE TABLE wp_eggplant_floor_days (
   id INTEGER PRIMARY KEY AUTOINCREMENT, day_date TEXT, floor TEXT, status TEXT, visibility TEXT,
   title TEXT, description TEXT, start_time TEXT, end_time TEXT, image_url TEXT, link_url TEXT,
@@ -346,14 +349,18 @@ $admin->page_events();
 $events_html = ob_get_clean();
 expect( false !== strpos( $events_html, 'id="eg-event-ticket-url"' ), 'Events / Ads must provide a ticket URL field.' );
 $ad_slot = array_merge( $public_slot, array(
-  'visibility' => 'private', 'notes' => 'CONFIDENTIAL REQUEST', 'add_event' => '1',
+  'visibility' => 'private', 'notes' => 'CONFIDENTIAL REQUEST', 'ticket_url' => 'https://example.com/buy', 'add_event' => '1',
 ) );
+expect( ! request( $admin, 'ajax_add_slot', array_merge( $ad_slot, array( 'ticket_url' => 'javascript:alert(1)' ) ) )->success,
+  'Unsafe ticket URLs must be rejected.' );
 $created = request( $admin, 'ajax_add_slot', $ad_slot );
 expect( $created->success, 'Opting in when adding must create an advertisement.' );
 $ad_slot_id = (int) $created->data['id'];
 $events = Eggplant_DB::get_all_events();
 expect( 1 === count( $events ), 'Adding with the checkbox must create exactly one advertisement.' );
 $ad = $events[0];
+expect( 'https://example.com/buy' === Eggplant_DB::get_slot( $ad_slot_id )['ticket_url']
+  && 'https://example.com/buy' === $ad['ticket_url'], 'Slot and new advertisement must retain the ticket URL.' );
 expect( $ad['title'] === $ad_slot['label'] && $ad['image_url'] === $ad_slot['image_url']
   && $ad['start_date'] === $ad_slot['slot_date'] && $ad['end_date'] === $ad_slot['slot_date'],
   'Advertisements must copy the label, image and date.' );
@@ -363,23 +370,35 @@ expect( false !== strpos( $ad['description'], '18:30 - 23:30' )
 Eggplant_DB::update_event( (int) $ad['id'], array_merge( $ad, array(
   'link_url' => 'https://example.com/info', 'ticket_url' => 'https://example.com/tickets', 'sort_order' => 5, 'active' => 0,
 ) ) );
+Eggplant_DB::update_slot( $ad_slot_id, array( 'ticket_url' => null ) );
+$migrate_urls = new ReflectionMethod( Eggplant_Activator::class, 'migrate_slot_ticket_urls' );
+if ( PHP_VERSION_ID < 80100 ) $migrate_urls->setAccessible( true );
+expect( $migrate_urls->invoke( null ) && 'https://example.com/tickets' === Eggplant_DB::get_slot( $ad_slot_id )['ticket_url'],
+  'Upgrade must copy existing advertisement ticket URLs to their slots.' );
 expect( request( $admin, 'ajax_update_slot', array_merge( $ad_slot, array(
-  'id' => $ad_slot_id, 'label' => 'Changed title', 'image_url' => '', 'slot_date' => '2026-11-21',
+  'id' => $ad_slot_id, 'label' => 'Changed title', 'image_url' => '', 'slot_date' => '2026-11-21', 'ticket_url' => 'https://example.com/new-tickets',
 ) ) )->success, 'Editing with the checkbox must refresh the advertisement.' );
 $events = Eggplant_DB::get_all_events();
 expect( 1 === count( $events ) && 'Changed title' === $events[0]['title']
   && '' === $events[0]['image_url'] && '2026-11-21' === $events[0]['start_date'],
   'Repeated opt-ins must update, not duplicate, the advertisement.' );
-expect( 'https://example.com/info' === $events[0]['link_url'] && 'https://example.com/tickets' === $events[0]['ticket_url']
+expect( 'https://example.com/new-tickets' === $events[0]['ticket_url']
+  && 'https://example.com/new-tickets' === request( $admin, 'ajax_get_slots', array(), array( 'id' => $ad_slot_id ) )->data['ticket_url'],
+  'Editing must save and load the ticket URL and refresh the advertisement.' );
+expect( 'https://example.com/info' === $events[0]['link_url']
   && 5 === (int) $events[0]['sort_order']
   && 0 === (int) $events[0]['active'], 'Refreshing must preserve ad-only settings.' );
 expect( request( $admin, 'ajax_update_slot', array_merge( $ad_slot, array(
-  'id' => $ad_slot_id, 'label' => 'Slot only', 'add_event' => '0',
+  'id' => $ad_slot_id, 'label' => 'Slot only', 'ticket_url' => '', 'add_event' => '0',
 ) ) )->success, 'Unchecked editing must save the slot normally.' );
-expect( 'Changed title' === Eggplant_DB::get_all_events()[0]['title'], 'Unchecked edits must leave the ad unchanged.' );
+expect( 'Changed title' === Eggplant_DB::get_all_events()[0]['title']
+  && 'https://example.com/new-tickets' === Eggplant_DB::get_all_events()[0]['ticket_url'], 'Unchecked edits must leave the ad unchanged.' );
+expect( $migrate_urls->invoke( null ) && '' === Eggplant_DB::get_slot( $ad_slot_id )['ticket_url'],
+  'Repeated upgrades must not restore intentionally cleared URLs.' );
 expect( request( $admin, 'ajax_update_slot', array( 'id' => $ad_slot_id, 'add_event' => '1' ) )->success,
   'The row button must refresh from the saved slot.' );
-expect( 'Slot only' === Eggplant_DB::get_all_events()[0]['title'], 'The row button must use saved information.' );
+expect( 'Slot only' === Eggplant_DB::get_all_events()[0]['title'] && '' === Eggplant_DB::get_all_events()[0]['ticket_url'],
+  'The row button must use saved information, including a cleared ticket URL.' );
 Eggplant_DB::delete_event( (int) $ad['id'] );
 expect( request( $admin, 'ajax_update_slot', array( 'id' => $ad_slot_id, 'add_event' => '1' ) )->success
   && 1 === count( Eggplant_DB::get_all_events() ), 'A deleted advertisement must be recreatable.' );
@@ -399,6 +418,7 @@ expect( request( $admin, 'ajax_update_slot', array( 'id' => $failed->data['slot_
 ob_start();
 $admin->page_slots();
 $html = ob_get_clean();
-expect( false !== strpos( $html, 'id="eg-slot-add-event"' ) && false !== strpos( $html, 'eg-slot-add-event" data-id=' ),
+expect( false !== strpos( $html, 'id="eg-slot-add-event"' ) && false !== strpos( $html, 'eg-slot-add-event" data-id=' )
+  && false !== strpos( $html, 'id="eg-slot-ticket-url"' ),
   'The add/edit form and every saved row must expose the advertisement controls.' );
 echo "Time-slot regressions passed.\n";

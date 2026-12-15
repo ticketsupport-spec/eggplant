@@ -54,6 +54,7 @@
         $('#eg-slot-floor').val(slot.floor);
         $('#eg-slot-label').val(slot.label);
         $('#eg-slot-notes').val(slot.notes || '');
+        $('#eg-slot-ticket-url').val(slot.ticket_url || '');
         $('#eg-slot-add-event').prop('checked', false);
         $('#eg-slot-status').val(slot.status);
         $('#eg-slot-visibility').val(slot.visibility === 'public' ? 'public' : 'private');
@@ -90,6 +91,7 @@
       status:     $('#eg-slot-status').val(),
       visibility: $('#eg-slot-visibility').val(),
       image_url:  $('#eg-slot-image').val(),
+      ticket_url: $('#eg-slot-ticket-url').val(),
       add_event:  $('#eg-slot-add-event').prop('checked') ? 1 : 0
     }).done(function (res) {
       if (res.success) {
@@ -115,7 +117,7 @@
   });
 
   $(document).on('click', '.eg-slot-add-event', function () {
-    if (!confirm('Add / update Events / Ads using this slot\'s label, image, date, times and floor? This information will be public; admin-only notes are not copied.')) return;
+    if (!confirm('Add / update Events / Ads using this slot\'s label, image, ticket sales URL, date, times and floor? This information will be public; admin-only notes are not copied.')) return;
     const button = $(this).prop('disabled', true);
     const msg = $('#eg-add-slot-msg');
     $.post(ajaxUrl, { action: 'eggplant_admin_update_slot', nonce: nonce, id: button.data('id'), add_event: 1 })
