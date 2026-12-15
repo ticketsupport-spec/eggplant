@@ -64,6 +64,9 @@ $floors   = Eggplant_Floor_Calendar::floor_names();
       <?php if ( $event['link_url'] ) : ?>
         </a>
       <?php endif; ?>
+      <?php if ( ! empty( $event['ticket_url'] ) && esc_url( $event['ticket_url'], array( 'http', 'https' ) ) ) : ?>
+        <a href="<?php echo esc_url( $event['ticket_url'], array( 'http', 'https' ) ); ?>" class="eg-btn eg-btn--primary eg-carousel__tickets" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Get Tickets', 'eggplant' ); ?></a>
+      <?php endif; ?>
     </article>
     <?php endforeach; ?>
   </div>

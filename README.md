@@ -22,6 +22,10 @@ A WordPress plugin that transforms your site into a full-screen event-center por
 - Availability remains full-day per floor, even when a slot has start/end times. Multiple slots on the same floor/date keep it occupied until all booked/held slots are released or deleted. Existing slots are assigned to **Both Floors** on upgrade; edit their floor if needed.
 - Independently managed floor-calendar events and blocks are preserved and take display priority. Releasing a time slot never deletes those entries. To release a time-slot reservation, edit it on **Time Slots**, not **Floor Calendar**.
 
+## Events / Ads
+
+- Add a **Ticket Sales URL** when creating or editing an event or advertisement to show a **Get Tickets** button in its carousel slide. The existing Link URL remains a separate link for the slide. Ticket URLs are preserved when an advertisement is refreshed from a time slot.
+
 Run the standalone regressions with `php tests/time-slots.php` (requires `pdo_sqlite`), `node tests/time-slots-admin.js`, and `node tests/availability-calendar.js`.
 
 ## Staff Clock and Payroll

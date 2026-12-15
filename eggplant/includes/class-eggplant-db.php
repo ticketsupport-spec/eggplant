@@ -253,13 +253,14 @@ class Eggplant_DB {
         'description' => wp_kses_post( $data['description']        ?? '' ),
         'image_url'   => esc_url_raw( $data['image_url']           ?? '' ),
         'link_url'    => esc_url_raw( $data['link_url']            ?? '' ),
+        'ticket_url'  => esc_url_raw( $data['ticket_url']          ?? '' ),
         'start_date'  => sanitize_text_field( $data['start_date']  ?? '' ) ?: null,
         'end_date'    => sanitize_text_field( $data['end_date']    ?? '' ) ?: null,
         'sort_order'  => intval( $data['sort_order']               ?? 0 ),
         'active'      => isset( $data['active'] ) ? (int) $data['active'] : 1,
         'source_slot_id' => isset( $data['source_slot_id'] ) ? (int) $data['source_slot_id'] : null,
       ),
-      array( '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d' )
+      array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d' )
     );
     return $result ? $wpdb->insert_id : false;
   }
@@ -279,13 +280,14 @@ class Eggplant_DB {
         'description' => wp_kses_post( $data['description']        ?? '' ),
         'image_url'   => esc_url_raw( $data['image_url']           ?? '' ),
         'link_url'    => esc_url_raw( $data['link_url']            ?? '' ),
+        'ticket_url'  => esc_url_raw( $data['ticket_url']          ?? '' ),
         'start_date'  => sanitize_text_field( $data['start_date']  ?? '' ) ?: null,
         'end_date'    => sanitize_text_field( $data['end_date']    ?? '' ) ?: null,
         'sort_order'  => intval( $data['sort_order']               ?? 0 ),
         'active'      => isset( $data['active'] ) ? (int) $data['active'] : 1,
       ),
       array( 'id' => $id ),
-      array( '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d' ),
+      array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d' ),
       array( '%d' )
     );
     return $result !== false;

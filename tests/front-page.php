@@ -23,7 +23,7 @@ class Eggplant_Settings {
   public static function get_all(): array { return $GLOBALS['settings']; }
 }
 class Eggplant_DB {
-  public static function get_active_events(): array { return array(); }
+  public static function get_active_events(): array { return $GLOBALS['events'] ?? array(); }
 }
 class Eggplant_Floor_Calendar {
   public static function floor_names(): array { return array( 'floor_1' => 'Main', 'floor_2' => 'Upstairs' ); }
@@ -55,5 +55,19 @@ expect( false !== strpos( $admin_page, 'https://example.test/tasks' ), 'Existing
 
 $public_page = render_front_page( false, $settings );
 expect( false === strpos( $public_page, 'eg-admin-links' ), 'Non-admin users should not see the staff menu.' );
+
+$GLOBALS['events'] = array(
+  array( 'title' => 'Concert', 'description' => '', 'image_url' => '', 'link_url' => 'https://example.test/info',
+    'ticket_url' => 'https://example.test/tickets?a=1&b=2', 'start_date' => '', 'end_date' => '' ),
+  array( 'title' => 'No tickets', 'description' => '', 'image_url' => '', 'link_url' => '',
+    'ticket_url' => '', 'start_date' => '', 'end_date' => '' ),
+);
+$page = render_front_page( false, array() );
+expect( 1 === substr_count( $page, '>Get Tickets</a>' ), 'Only events with ticket URLs should show a Get Tickets button.' );
+expect( false !== strpos( $page, 'href="https://example.test/tickets?a=1&amp;b=2"' ), 'Ticket URL must be escaped in the button.' );
+expect( false !== strpos( $page, 'href="https://example.test/info" class="eg-carousel__link"' ),
+  'The existing slide link must remain available.' );
+expect( 1 === preg_match( '~</a>\s*<a href="https://example\.test/tickets\?a=1&amp;b=2"~', $page ),
+  'The ticket link must follow, not nest inside, the slide link.' );
 
 echo "Front page tests passed.\n";

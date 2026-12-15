@@ -16,7 +16,7 @@ if (!defined('WPINC')) {
 }
 
 define('EGGPLANT_VERSION', '1.6.4');
-define('EGGPLANT_DB_VERSION', '1.6.2');
+define('EGGPLANT_DB_VERSION', '1.6.3');
 define('EGGPLANT_PLUGIN_FILE', __FILE__);
 define('EGGPLANT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EGGPLANT_PLUGIN_URL', plugin_dir_url(__FILE__));
