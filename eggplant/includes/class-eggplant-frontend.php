@@ -168,6 +168,8 @@ class Eggplant_Frontend {
     $private   = esc_attr( $settings['private_color']   ?? '#7b2cbf' );
     $public    = esc_attr( $settings['public_color']    ?? '#1d7ed8' );
     $blocked   = esc_attr( $settings['blocked_color']   ?? '#4a4a4a' );
+    $home_title_size = max( 36, min( 120, absint( $settings['home_title_size'] ?? 120 ) ) );
+    $hero_image_max_height = absint( $settings['hero_image_max_height'] ?? 0 );
     $custom    = wp_strip_all_tags( $settings['custom_css'] ?? '' );
 
     $css  = ":root{";
@@ -181,7 +183,12 @@ class Eggplant_Frontend {
     $css .= "--eg-private:{$private};";
     $css .= "--eg-public:{$public};";
     $css .= "--eg-blocked:{$blocked};";
+    $css .= "--eg-home-title-size:{$home_title_size}px;";
     $css .= "}";
+    if ( $hero_image_max_height > 0 ) {
+      $hero_image_max_height = max( 240, min( 1000, $hero_image_max_height ) );
+      $css .= ".eg-hero--with-image{box-sizing:border-box;height:min(clamp(30rem,53vw,38rem),{$hero_image_max_height}px);min-height:0;max-height:{$hero_image_max_height}px;}";
+    }
     $css .= $custom;
     return $css;
   }

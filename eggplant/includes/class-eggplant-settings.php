@@ -18,6 +18,8 @@ class Eggplant_Settings {
     $defaults = array(
       'portal_title'      => 'Event Center',
       'portal_title_font' => 'georgia',
+      'home_title_size'        => 120,
+      'hero_image_max_height'  => 0,
       'home_tagline'      => 'Live events & private bookings',
       'home_intro'        => 'Find your next night out, or make the space yours.',
       'bg_color'          => '#000000',
