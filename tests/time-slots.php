@@ -23,6 +23,7 @@ function add_action( ...$args ) {}
 function add_filter( ...$args ) {}
 function check_ajax_referer( ...$args ) {}
 function current_user_can( $capability ) { return $GLOBALS['slot_test_is_admin'] ?? true; }
+function current_time( $format ) { return 'Y-m-d' === $format ? '2026-01-01' : '2026-01'; }
 
 class Eggplant_Settings {
   public static function get_all(): array {
@@ -188,6 +189,30 @@ expect( request( $admin, 'ajax_update_slot', array( 'id' => $id, 'status' => 'bo
 expect( $edited['notes'] === Eggplant_DB::get_slot( $id )['notes'], 'Inline edits must not clear notes.' );
 expect( ! Eggplant_Floor_Calendar::is_available( '2026-11-05', 'floor_1' ), 'Both floor choice must occupy the main floor too.' );
 $calendar = new Eggplant_Floor_Calendar();
+$toggle = array( 'date' => '2026-12-10', 'floor' => 'floor_1', 'expected' => 'available' );
+$GLOBALS['slot_test_is_admin'] = false;
+expect( ! request( $calendar, 'ajax_toggle_availability', $toggle )->success, 'Non-admin users must not toggle availability.' );
+$GLOBALS['slot_test_is_admin'] = true;
+expect( request( $calendar, 'ajax_toggle_availability', $toggle )->success, 'An available floor should be blocked.' );
+expect( 'blocked' === Eggplant_Floor_Calendar::get_public_month( '2026-12' )['2026-12-10']['floor_1']['status'], 'A block must appear on the public calendar.' );
+expect( Eggplant_Floor_Calendar::is_available( '2026-12-10', 'floor_2' ), 'Toggling one floor must not affect the other.' );
+expect( ! request( $calendar, 'ajax_toggle_availability', $toggle )->success, 'A stale available click must not overwrite an existing block.' );
+$toggle['expected'] = 'blocked';
+expect( request( $calendar, 'ajax_toggle_availability', $toggle )->success, 'A blocked floor should be made available again.' );
+expect( Eggplant_Floor_Calendar::is_available( '2026-12-10', 'floor_1' ), 'Unblocking must restore public availability.' );
+expect( ! request( $calendar, 'ajax_toggle_availability', $toggle )->success, 'A stale blocked click must not succeed.' );
+expect( ! request( $calendar, 'ajax_toggle_availability', array( 'date' => '2025-12-31', 'floor' => 'floor_1', 'expected' => 'available' ) )->success, 'Past dates must not be changed.' );
+expect( ! request( $calendar, 'ajax_toggle_availability', array( 'date' => '2026-02-30', 'floor' => 'floor_1', 'expected' => 'available' ) )->success, 'Invalid dates must be rejected.' );
+expect( ! request( $calendar, 'ajax_toggle_availability', array( 'date' => '2026-12-10', 'floor' => 'both', 'expected' => 'available' ) )->success, 'Invalid floors must be rejected.' );
+expect( ! request( $calendar, 'ajax_toggle_availability', array( 'date' => '2026-12-10', 'floor' => 'floor_1', 'expected' => 'booked' ) )->success, 'Invalid expected states must be rejected.' );
+Eggplant_Floor_Calendar::save_day( '2026-12-10', 'floor_1', array( 'status' => 'booked', 'title' => 'Keep booking' ) );
+expect( ! request( $calendar, 'ajax_toggle_availability', $toggle )->success, 'Bookings must not be cleared by a stale blocked click.' );
+expect( 'Keep booking' === Eggplant_Floor_Calendar::get_day( '2026-12-10', 'floor_1' )['title'], 'Bookings must remain intact.' );
+expect( ! request( $calendar, 'ajax_toggle_availability', array( 'date' => '2026-11-05', 'floor' => 'floor_2', 'expected' => 'blocked' ) )->success, 'Time-slot reservations must not be released here.' );
+Eggplant_Floor_Calendar::save_day( '2026-11-05', 'floor_2', array( 'status' => 'blocked', 'note' => 'Keep block' ) );
+expect( ! request( $calendar, 'ajax_toggle_availability', array( 'date' => '2026-11-05', 'floor' => 'floor_2', 'expected' => 'blocked' ) )->success, 'A block must not be removed while a time slot also occupies the floor.' );
+expect( 'Keep block' === Eggplant_Floor_Calendar::get_day( '2026-11-05', 'floor_2' )['note'], 'A rejected toggle must preserve the block.' );
+Eggplant_Floor_Calendar::delete_day( '2026-11-05', 'floor_2' );
 $month = request( $calendar, 'ajax_get_month', array( 'month' => '2026-11' ) );
 expect( $month->success && $month->data['2026-11-05']['floor_2']['time_slots'], 'Admin calendar must identify slot-owned occupancy.' );
 expect( false !== strpos( $month->data['2026-11-05']['floor_2']['note'], '09:00 - 12:00' ), 'Admin calendar must retain staff-facing times.' );

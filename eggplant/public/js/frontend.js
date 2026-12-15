@@ -60,6 +60,7 @@
   const FLOORS     = EggplantData.floors || {};
   const BOOKING_FLOORS = EggplantData.bookingFloors || FLOORS;
   const TODAY      = EggplantData.today || '';
+  const manageAvailability = !!EggplantData.manageAvailability;
   const monthCache = {};
 
   function padZ(n) { return String(n).padStart(2, '0'); }
@@ -68,7 +69,8 @@
     if (monthCache[ym]) return $.Deferred().resolve(monthCache[ym]).promise();
     return $.get(ajaxUrl, { action: 'eggplant_get_calendar', nonce: nonce, month: ym })
       .then(function (res) {
-        const data = (res && res.success && res.data) ? res.data : {};
+        if (!res || !res.success || !res.data) return $.Deferred().reject().promise();
+        const data = res.data;
         monthCache[ym] = { slots: data.slots || {}, floors: data.floors || {} };
         return monthCache[ym];
       });
@@ -188,11 +190,37 @@
     let calYear  = todayParts[0];
     let calMonth = todayParts[1];
     let selectedDate = null;
+    let savingAvailability = false;
 
     function loadCalendar(year, month) {
       calHeading.textContent = MONTHS[month - 1] + ' ' + year;
       fetchMonth(year + '-' + padZ(month)).done(function (data) {
         if (year === calYear && month === calMonth) renderCalendar(year, month, data);
+      }).fail(function () {
+        if (year === calYear && month === calMonth) calGrid.textContent = 'Could not load calendar. Please try again.';
+      });
+    }
+
+    function toggleAvailability(dateStr, floor, state, button) {
+      if (savingAvailability) return;
+      savingAvailability = true;
+      button.disabled = true;
+      const message = document.getElementById('eg-availability-message');
+      message.textContent = 'Saving availability…';
+      $.post(ajaxUrl, {
+        action: 'eggplant_fc_toggle_availability',
+        nonce: EggplantData.adminNonce,
+        date: dateStr,
+        floor: floor,
+        expected: state
+      }).done(function (res) {
+        message.textContent = res.success ? 'Availability updated.' : (res.data || 'Could not change availability.');
+      }).fail(function () {
+        message.textContent = 'Could not change availability. Please try again.';
+      }).always(function () {
+        savingAvailability = false;
+        delete monthCache[dateStr.slice(0, 7)];
+        loadCalendar(calYear, calMonth);
       });
     }
 
@@ -238,7 +266,8 @@
         Object.keys(FLOORS).forEach(function (floor) {
           const entry = dayFloors[floor];
           const state = floorState(entry, isPast);
-          const clickable = state.cls === 'public' || (state.cls === 'available' && EggplantData.showBookingForm);
+          const canToggle = manageAvailability && !isPast && (state.cls === 'available' || state.cls === 'blocked');
+          const clickable = canToggle || state.cls === 'public' || (state.cls === 'available' && EggplantData.showBookingForm);
           const el = document.createElement(clickable ? 'button' : 'div');
           el.className = 'eg-floor eg-floor--' + state.cls;
           if (clickable) el.type = 'button';
@@ -252,7 +281,8 @@
 
           let label = FLOORS[floor] + ': ' + (state.text || 'Past date');
           if (state.cls === 'public' && entry.title) label += ' – ' + entry.title + ' (click for details)';
-          if (state.cls === 'available' && clickable) label += ' (click to request this floor)';
+          if (canToggle) label += state.cls === 'available' ? ' (click to mark unavailable)' : ' (click to make available)';
+          else if (state.cls === 'available' && clickable) label += ' (click to request this floor)';
           el.title = label;
           el.setAttribute('aria-label', formatDate(dateStr) + ', ' + label);
 
@@ -265,7 +295,9 @@
           el.appendChild(longTxt);
           el.appendChild(shortTxt);
 
-          if (state.cls === 'public') {
+          if (canToggle) {
+            el.addEventListener('click', function () { toggleAvailability(dateStr, floor, state.cls, el); });
+          } else if (state.cls === 'public') {
             el.addEventListener('click', function () { openEventModal(dateStr, floor, entry); });
           } else if (clickable) {
             el.addEventListener('click', function () { prefillBooking(dateStr, floor); });

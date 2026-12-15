@@ -4,6 +4,7 @@ A WordPress plugin that transforms your site into a full-screen event-center por
 
 ## Floor Calendar (Two Floors, One Booking Per Day)
 
+- Administrators can use `/wp-admin/admin.php?page=eggplant-availability` to see the public calendar and click an available or blocked floor to toggle its availability. Past dates, events, and time-slot reservations cannot be changed here; manage those on the Floor Calendar or Time Slots pages.
 - Name your two floors in `/wp-admin/admin.php?page=eggplant-settings` (Floor 1 / Floor 2 Name) and choose the Private, Public and Unavailable calendar colors.
 - Manage bookings in `/wp-admin/admin.php?page=eggplant-floor-calendar`. Click a floor on any day to mark it **Booked** (as a **PRIVATE EVENT** or **PUBLIC EVENT**), **Unavailable**, or **Available** again.
 - Public events can have a title, times, description, image and tickets/info link. Visitors click a PUBLIC EVENT on the front-page calendar to see these details in a pop-up. Private event details and internal notes are never sent to the public site.
@@ -20,7 +21,7 @@ A WordPress plugin that transforms your site into a full-screen event-center por
 - Availability remains full-day per floor, even when a slot has start/end times. Multiple slots on the same floor/date keep it occupied until all booked/held slots are released or deleted. Existing slots are assigned to **Both Floors** on upgrade; edit their floor if needed.
 - Independently managed floor-calendar events and blocks are preserved and take display priority. Releasing a time slot never deletes those entries. To release a time-slot reservation, edit it on **Time Slots**, not **Floor Calendar**.
 
-Run the standalone regressions with `php tests/time-slots.php` (requires `pdo_sqlite`) and `node tests/time-slots-admin.js`.
+Run the standalone regressions with `php tests/time-slots.php` (requires `pdo_sqlite`), `node tests/time-slots-admin.js`, and `node tests/availability-calendar.js`.
 
 ## Staff Clock and Payroll
 

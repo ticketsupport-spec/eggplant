@@ -95,6 +95,7 @@ if ( current_user_can( 'manage_options' ) ) :
 ?>
 <div class="eg-admin-links" role="navigation" aria-label="<?php esc_attr_e( 'Staff quick links', 'eggplant' ); ?>">
   <span class="eg-admin-links__label"><?php esc_html_e( 'Staff:', 'eggplant' ); ?></span>
+  <a href="<?php echo esc_url( admin_url( 'admin.php?page=eggplant-availability' ) ); ?>" class="eg-admin-links__link"><?php esc_html_e( 'Availability Calendar', 'eggplant' ); ?></a>
   <a href="<?php echo esc_url( admin_url( 'admin.php?page=eggplant-bookings' ) ); ?>" class="eg-admin-links__link"><?php esc_html_e( 'Booking Requests', 'eggplant' ); ?></a>
   <?php if ( $staff_tasks_url ) : ?>
     <a href="<?php echo esc_url( $staff_tasks_url ); ?>" class="eg-admin-links__link"><?php esc_html_e( 'Operational Tasks', 'eggplant' ); ?></a>
@@ -127,57 +128,7 @@ if ( current_user_can( 'manage_options' ) ) :
     </div>
     <?php endif; ?>
 
-    <!-- CALENDAR -->
-    <section class="eg-calendar-section">
-      <h2 class="eg-section-title"><?php esc_html_e( 'Availability Calendar', 'eggplant' ); ?></h2>
-
-      <!-- Legend -->
-      <ul class="eg-legend">
-        <li><span class="eg-legend__dot eg-legend__dot--available"></span><?php esc_html_e( 'Available', 'eggplant' ); ?></li>
-        <li><span class="eg-legend__dot eg-legend__dot--private"></span><?php esc_html_e( 'Private Event', 'eggplant' ); ?></li>
-        <li><span class="eg-legend__dot eg-legend__dot--public"></span><?php esc_html_e( 'Public Event (click for details)', 'eggplant' ); ?></li>
-        <li><span class="eg-legend__dot eg-legend__dot--blocked"></span><?php esc_html_e( 'Unavailable', 'eggplant' ); ?></li>
-      </ul>
-      <p class="eg-calendar__hint">
-        <?php
-        echo esc_html( sprintf(
-          /* translators: 1: floor 1 name, 2: floor 2 name */
-          __( 'Each day shows %1$s (top) and %2$s (bottom). One event per floor per day.', 'eggplant' ),
-          $floors['floor_1'],
-          $floors['floor_2']
-        ) );
-        ?>
-      </p>
-
-      <!-- Calendar nav -->
-      <div class="eg-calendar__nav">
-        <button id="eg-cal-prev" aria-label="<?php esc_attr_e( 'Previous month', 'eggplant' ); ?>">&#8592;</button>
-        <span   id="eg-cal-heading"></span>
-        <button id="eg-cal-next" aria-label="<?php esc_attr_e( 'Next month', 'eggplant' ); ?>">&#8594;</button>
-      </div>
-
-      <!-- Calendar grid -->
-      <div class="eg-calendar__grid-wrap">
-        <div class="eg-calendar__weekdays">
-          <?php
-          $days = array( 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat' );
-          foreach ( $days as $d ) {
-            echo '<div class="eg-calendar__weekday">' . esc_html__( $d, 'eggplant' ) . '</div>';
-          }
-          ?>
-        </div>
-        <div class="eg-calendar__grid" id="eg-calendar-grid" aria-live="polite"></div>
-      </div>
-
-      <!-- Slot detail panel -->
-      <div class="eg-slot-detail" id="eg-slot-detail" aria-live="polite" hidden>
-        <h3 id="eg-slot-detail-date"></h3>
-        <ul id="eg-slot-detail-list"></ul>
-        <?php if ( ! empty( $settings['show_booking_form'] ) ) : ?>
-        <button class="eg-btn eg-btn--primary" id="eg-slot-book-btn"><?php esc_html_e( 'Request to Book This Date', 'eggplant' ); ?></button>
-        <?php endif; ?>
-      </div>
-    </section>
+    <?php include __DIR__ . '/calendar.php'; ?>
 
     <!-- BOOKING FORM -->
     <?php if ( ! empty( $settings['show_booking_form'] ) ) : ?>
@@ -237,19 +188,7 @@ if ( current_user_can( 'manage_options' ) ) :
   </div><!-- .eg-container -->
 </main>
 
-<!-- PUBLIC EVENT POP-UP -->
-<div class="eg-modal" id="eg-event-modal" hidden>
-  <div class="eg-modal__overlay" data-eg-close></div>
-  <div class="eg-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="eg-modal-title" tabindex="-1">
-    <button type="button" class="eg-modal__close" data-eg-close aria-label="<?php esc_attr_e( 'Close', 'eggplant' ); ?>">&times;</button>
-    <img class="eg-modal__img" id="eg-modal-img" alt="" hidden>
-    <span class="eg-modal__badge"><?php esc_html_e( 'Public Event', 'eggplant' ); ?></span>
-    <h3 class="eg-modal__title" id="eg-modal-title"></h3>
-    <p class="eg-modal__meta" id="eg-modal-meta"></p>
-    <div class="eg-modal__desc" id="eg-modal-desc"></div>
-    <a class="eg-btn eg-btn--primary eg-modal__link" id="eg-modal-link" href="#" target="_blank" rel="noopener noreferrer" hidden><?php esc_html_e( 'Tickets & More Info', 'eggplant' ); ?></a>
-  </div>
-</div>
+<?php include __DIR__ . '/event-modal.php'; ?>
 
 <?php wp_footer(); ?>
 </body>
