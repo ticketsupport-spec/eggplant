@@ -4,8 +4,10 @@
  */
 
 /* ── Reset & base ── */
-body:not(.wp-admin), body:not(.wp-admin) *, body:not(.wp-admin) *::before, body:not(.wp-admin) *::after,
-.eg-availability-admin, .eg-availability-admin *, .eg-availability-admin *::before, .eg-availability-admin *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:where(body:not(.wp-admin), .eg-availability-admin),
+:where(body:not(.wp-admin), .eg-availability-admin) *,
+:where(body:not(.wp-admin), .eg-availability-admin) *::before,
+:where(body:not(.wp-admin), .eg-availability-admin) *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html:not(.wp-toolbar) {
   min-height: 100%;
@@ -21,8 +23,8 @@ body:not(.wp-admin) {
   line-height: 1.6;
 }
 
-body:not(.wp-admin) a, .eg-availability-admin a { color: var(--eg-primary, #e63946); text-decoration: none; }
-body:not(.wp-admin) a:hover, .eg-availability-admin a:hover { text-decoration: underline; }
+:where(body:not(.wp-admin), .eg-availability-admin) a { color: var(--eg-primary, #e63946); text-decoration: none; }
+:where(body:not(.wp-admin), .eg-availability-admin) a:hover { text-decoration: underline; }
 
 .eg-availability-admin {
   background: var(--eg-bg, #000);

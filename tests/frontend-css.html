@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- Open this file in a browser to run the CSS regression checks. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../eggplant/public/css/frontend.css">
+</head>
+<body>
+  <main class="eg-main">
+    <div class="eg-container">
+      <h2 class="eg-section-title">Calendar</h2>
+      <div class="eg-calendar__day eg-day--floors"><span class="eg-floor">Floor</span></div>
+      <div class="eg-booking-section"></div>
+      <div class="eg-front-info"><a href="#">Info</a></div>
+    </div>
+  </main>
+  <div id="outside-admin" style="padding: 13px"></div>
+  <div class="eg-availability-admin">
+    <div class="eg-calendar__day eg-day--floors"></div>
+  </div>
+  <pre id="result"></pre>
+  <script>
+    const failures = [];
+    function check(selector, property, expected) {
+      const actual = getComputedStyle(document.querySelector(selector))[property];
+      if (actual !== expected) failures.push(`${selector} ${property}: expected ${expected}, got ${actual}`);
+    }
+
+    check('.eg-main', 'paddingTop', '48px');
+    check('.eg-container', 'paddingLeft', '24px');
+    check('.eg-section-title', 'marginBottom', '19.2px');
+    const mobile = matchMedia('(max-width: 640px)').matches;
+    check('.eg-calendar__day', 'paddingTop', mobile ? '2px' : '4px');
+    check('.eg-booking-section', 'paddingTop', mobile ? '19.2px' : '32px');
+    check('.eg-front-info a', 'color', 'rgb(69, 123, 157)');
+
+    document.body.className = 'wp-admin';
+    check('.eg-availability-admin', 'paddingTop', '24px');
+    check('.eg-availability-admin .eg-calendar__day', 'paddingTop', mobile ? '2px' : '4px');
+    check('#outside-admin', 'paddingTop', '13px');
+    check('#outside-admin', 'boxSizing', 'content-box');
+    document.getElementById('result').textContent = failures.length ? failures.join('\n') : 'Frontend CSS tests passed.';
+  </script>
+</body>
+</html>
