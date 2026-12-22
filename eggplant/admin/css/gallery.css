@@ -9,3 +9,5 @@
 .eg-gallery-admin__title { overflow-wrap: anywhere; }
 .eg-gallery-admin__type { color: #50575e; }
 .eg-gallery-admin__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.eg-gallery-admin__thumbnail-controls { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; }
+.eg-gallery-admin__thumbnail-controls[hidden] { display: none; }

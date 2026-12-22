@@ -239,6 +239,7 @@ body:not(.wp-admin) {
 }
 .eg-gallery-card--featured .eg-gallery-card__media { aspect-ratio: 16 / 9; }
 .eg-gallery-card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.eg-gallery-card__video { width: 100%; height: 100%; object-fit: cover; }
 .eg-gallery-card__link:hover img, .eg-gallery-card__link:focus-visible img { transform: scale(1.035); }
 .eg-gallery-card__play, .eg-gallery-card__zoom, .eg-gallery-card__badge {
   position: absolute;

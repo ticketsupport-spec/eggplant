@@ -36,6 +36,11 @@
         row.querySelector('[name^="gallery_sections"]').name = 'gallery_sections[' + media.id + ']';
         row.querySelector('.eg-gallery-admin__title').textContent = media.title || strings.untitled;
         row.querySelector('.eg-gallery-admin__type').textContent = media.type === 'image' ? strings.photo : strings.video;
+        const thumbnailControls = row.querySelector('.eg-gallery-admin__thumbnail-controls');
+        const thumbnailInput = thumbnailControls.querySelector('input[type="hidden"]');
+        thumbnailControls.hidden = media.type !== 'video';
+        thumbnailInput.name = 'thumbnail_ids[' + media.id + ']';
+        thumbnailInput.value = '';
         const preview = media.type === 'image' ? ((media.sizes && (media.sizes.thumbnail || media.sizes.medium)) || {}).url || media.url
           : (media.image && media.image.src);
         if (preview) {
@@ -54,8 +59,44 @@
   list.addEventListener('change', changed);
   list.addEventListener('input', changed);
   list.addEventListener('click', function (event) {
+    const thumbnailButton = event.target.closest('.eg-gallery-admin__thumbnail');
+    const removeButton = event.target.closest('.eg-gallery-admin__thumbnail-remove');
+    if (!thumbnailButton && !removeButton) return;
+    const row = (thumbnailButton || removeButton).closest('li');
+    const input = row.querySelector('.eg-gallery-admin__thumbnail-controls input[type="hidden"]');
+    if (removeButton) {
+      input.value = '-1';
+      const preview = row.querySelector('.eg-gallery-admin__preview img');
+      preview.removeAttribute('src');
+      preview.hidden = true;
+      changed();
+      return;
+    }
+    const frame = wp.media({
+      title: strings.chooseThumbnail,
+      button: { text: strings.chooseThumbnail },
+      library: { type: 'image' },
+      multiple: false
+    });
+    frame.on('select', function () {
+      const selection = frame.state().get('selection').first();
+      if (!selection) return;
+      const media = selection.toJSON();
+      input.value = String(media.id);
+      const preview = row.querySelector('.eg-gallery-admin__preview img');
+      const url = ((media.sizes && (media.sizes.thumbnail || media.sizes.medium)) || {}).url || media.url;
+      if (url) {
+        preview.src = url;
+        preview.hidden = false;
+      }
+      changed();
+    });
+    frame.open();
+  });
+  list.addEventListener('click', function (event) {
     const button = event.target.closest('button');
     if (!button) return;
+    if (button.classList.contains('eg-gallery-admin__thumbnail') || button.classList.contains('eg-gallery-admin__thumbnail-remove')) return;
     const row = button.closest('li');
     if (button.hasAttribute('data-remove')) {
       const next = row.nextElementSibling || row.previousElementSibling;

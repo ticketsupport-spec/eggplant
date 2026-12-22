@@ -26,6 +26,8 @@ class Eggplant_Gallery {
       'untitled' => __( 'Untitled media', 'eggplant' ),
       'photo' => __( 'Photo', 'eggplant' ),
       'video' => __( 'Video', 'eggplant' ),
+      'chooseThumbnail' => __( 'Choose thumbnail', 'eggplant' ),
+      'removeThumbnail' => __( 'Remove thumbnail', 'eggplant' ),
       'unsupported' => __( 'Only images and MP4, MOV, WebM, or Ogg videos can be added.', 'eggplant' ),
       'unsaved' => __( 'Unsaved changes. Save Gallery to publish your changes.', 'eggplant' ),
     ) );
@@ -43,13 +45,28 @@ class Eggplant_Gallery {
     if ( ! $type || ! $url ) {
       return null;
     }
+    $poster_id = 'video' === $type ? get_post_thumbnail_id( $id ) : $id;
+    $poster_url = $poster_id ? wp_get_attachment_image_url( $poster_id, 'large' ) : '';
+    if ( ! $poster_url && 'video' === $type ) {
+      $metadata = wp_get_attachment_metadata( $id );
+      if ( is_array( $metadata ) ) {
+        if ( ! empty( $metadata['poster'] ) ) {
+          $poster_url = wp_get_attachment_url( $id );
+          $poster_url = trailingslashit( dirname( $poster_url ) ) . ltrim( $metadata['poster'], '/' );
+        } elseif ( ! empty( $metadata['thumbnail'] ) ) {
+          $poster_url = wp_get_attachment_url( $id );
+          $poster_url = trailingslashit( dirname( $poster_url ) ) . ltrim( $metadata['thumbnail'], '/' );
+        }
+      }
+    }
     return array(
       'id' => $id,
       'type' => $type,
       'url' => $url,
       'title' => get_the_title( $id ) ?: __( 'Untitled media', 'eggplant' ),
       'caption' => wp_strip_all_tags( (string) wp_get_attachment_caption( $id ) ),
-      'poster_id' => 'video' === $type ? get_post_thumbnail_id( $id ) : $id,
+      'poster_id' => $poster_id,
+      'poster_url' => $poster_url ?: '',
     );
   }
 
@@ -61,6 +78,14 @@ class Eggplant_Gallery {
         $item['featured'] = ! empty( $entry['featured'] );
         $item['label'] = $entry['label'] ?? '';
         $item['section'] = $entry['section'] ?? '';
+        $thumbnail_id = isset( $entry['thumbnail_id'] ) ? (int) $entry['thumbnail_id'] : 0;
+        if ( 'video' === $item['type'] && -1 === $thumbnail_id ) {
+          $item['poster_id'] = 0;
+          $item['poster_url'] = '';
+        } elseif ( 'video' === $item['type'] && $thumbnail_id && wp_attachment_is_image( $thumbnail_id ) ) {
+          $item['poster_id'] = $thumbnail_id;
+          $item['poster_url'] = wp_get_attachment_image_url( $thumbnail_id, 'large' ) ?: '';
+        }
         $item['media_title'] = $item['title'];
         $item['title'] = '' !== $item['label'] ? $item['label']
           : ( 'video' === $item['type'] ? __( 'Video', 'eggplant' ) : __( 'Photo', 'eggplant' ) );
@@ -79,7 +104,8 @@ class Eggplant_Gallery {
     $featured = $_POST['featured_ids'] ?? array();
     $labels = $_POST['gallery_labels'] ?? array();
     $sections = $_POST['gallery_sections'] ?? array();
-    if ( ! is_array( $ids ) || ! is_array( $featured ) || ! is_array( $labels ) || ! is_array( $sections ) ) {
+    $thumbnails = $_POST['thumbnail_ids'] ?? array();
+    if ( ! is_array( $ids ) || ! is_array( $featured ) || ! is_array( $labels ) || ! is_array( $sections ) || ! is_array( $thumbnails ) ) {
       wp_die( esc_html__( 'Invalid gallery selection.', 'eggplant' ), '', array( 'response' => 400 ) );
     }
     $entries = array();
@@ -90,14 +116,19 @@ class Eggplant_Gallery {
       $id = (int) $id;
       $label = $labels[ $id ] ?? '';
       $section = $sections[ $id ] ?? '';
+      $thumbnail_id = isset( $thumbnails[ $id ] ) ? (int) $thumbnails[ $id ] : 0;
       if ( ! is_string( $label ) || ! is_string( $section ) ) {
         wp_die( esc_html__( 'Invalid gallery labels or sections.', 'eggplant' ), '', array( 'response' => 400 ) );
+      }
+      if ( $thumbnail_id && -1 !== $thumbnail_id && ! wp_attachment_is_image( $thumbnail_id ) ) {
+        wp_die( esc_html__( 'A selected thumbnail is not an image.', 'eggplant' ), '', array( 'response' => 400 ) );
       }
       $entries[ $id ] = array(
         'id' => $id,
         'featured' => in_array( (string) $id, $featured, true ),
         'label' => sanitize_text_field( wp_unslash( $label ) ),
         'section' => sanitize_text_field( wp_unslash( $section ) ),
+        'thumbnail_id' => $thumbnail_id,
       );
     }
     $entries = array_values( $entries );
@@ -123,6 +154,11 @@ class Eggplant_Gallery {
       <div class="eg-gallery-admin__details">
         <strong class="eg-gallery-admin__title"><?php echo esc_html( $item['media_title'] ?? '' ); ?></strong>
         <span class="eg-gallery-admin__type"><?php echo esc_html( isset( $item['type'] ) && 'video' === $item['type'] ? __( 'Video', 'eggplant' ) : __( 'Photo', 'eggplant' ) ); ?></span>
+        <div class="eg-gallery-admin__thumbnail-controls" <?php echo isset( $item['type'] ) && 'video' === $item['type'] ? '' : 'hidden'; ?>>
+          <input type="hidden" name="thumbnail_ids[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( 'video' === ( $item['type'] ?? '' ) ? ( $item['poster_id'] ?? '' ) : '' ); ?>">
+          <button type="button" class="button eg-gallery-admin__thumbnail"><?php esc_html_e( 'Choose thumbnail', 'eggplant' ); ?></button>
+          <button type="button" class="button eg-gallery-admin__thumbnail-remove"><?php esc_html_e( 'Remove thumbnail', 'eggplant' ); ?></button>
+        </div>
         <label><?php esc_html_e( 'Gallery title', 'eggplant' ); ?>
           <input type="text" name="gallery_labels[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $item['label'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Optional public title', 'eggplant' ); ?>">
         </label>
