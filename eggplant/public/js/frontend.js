@@ -125,7 +125,8 @@
         const preview = link.querySelector('img');
         if (link.closest('figure').dataset.type === 'video') {
           video.hidden = false;
-          if (preview) video.poster = preview.currentSrc || preview.src;
+          if (link.dataset.thumbnail) video.poster = link.dataset.thumbnail;
+          else if (preview) video.poster = preview.currentSrc || preview.src;
           video.src = link.href;
         } else {
           photo.hidden = false;

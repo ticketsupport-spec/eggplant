@@ -44,11 +44,13 @@ foreach ( $gallery_items as $item ) {
         <div class="eg-gallery-grid">
       <?php foreach ( $section_items as $item ) : ?>
         <figure class="eg-gallery-card<?php echo $item['featured'] ? ' eg-gallery-card--featured' : ''; ?>" data-type="<?php echo esc_attr( $item['type'] ); ?>" data-featured="<?php echo $item['featured'] ? '1' : '0'; ?>">
-          <a class="eg-gallery-card__link" href="<?php echo esc_url( $item['url'] ); ?>" data-title="<?php echo esc_attr( $item['title'] ); ?>" data-caption="<?php echo esc_attr( $item['caption'] ); ?>"
+          <a class="eg-gallery-card__link" href="<?php echo esc_url( $item['url'] ); ?>" data-title="<?php echo esc_attr( $item['title'] ); ?>" data-caption="<?php echo esc_attr( $item['caption'] ); ?>" data-thumbnail="<?php echo esc_url( $item['poster_url'] ?? '' ); ?>"
              aria-label="<?php echo esc_attr( sprintf( 'video' === $item['type'] ? __( 'Watch video: %s', 'eggplant' ) : __( 'View photo: %s', 'eggplant' ), $item['title'] ) ); ?>">
             <div class="eg-gallery-card__media">
               <?php if ( $item['poster_id'] ) : ?>
                 <?php echo wp_get_attachment_image( $item['poster_id'], 'large', false, array( 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 700px) 100vw, (max-width: 1000px) 50vw, 800px' ) ); ?>
+              <?php elseif ( 'video' === $item['type'] ) : ?>
+                <video class="eg-gallery-card__video" src="<?php echo esc_url( $item['url'] ); ?>" muted playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>
               <?php endif; ?>
               <?php if ( 'video' === $item['type'] ) : ?>
                 <span class="eg-gallery-card__play"><span aria-hidden="true">&#9654;</span> <?php esc_html_e( 'Watch video', 'eggplant' ); ?></span>

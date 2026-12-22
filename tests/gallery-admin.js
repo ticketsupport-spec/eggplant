@@ -21,7 +21,12 @@ function row() {
     '[name^="gallery_sections"]': element(),
     '.eg-gallery-admin__title': element(),
     '.eg-gallery-admin__type': element(),
-    '.eg-gallery-admin__preview img': element()
+    '.eg-gallery-admin__preview img': element(),
+    '.eg-gallery-admin__thumbnail-controls': {
+      ...element(),
+      hidden: false,
+      querySelector: () => element()
+    }
   };
   return { fields, querySelector: selector => fields[selector] };
 }
@@ -58,6 +63,7 @@ assert.equal(list.rows[0].fields['.eg-gallery-admin__preview img'].src, '/thumb.
 assert.equal(list.rows[1].fields['.eg-gallery-admin__preview img'].src, '/poster.jpg');
 assert.equal(list.rows[0].fields['[name^="gallery_labels"]'].name, 'gallery_labels[1]');
 assert.equal(list.rows[1].fields['[name^="gallery_sections"]'].name, 'gallery_sections[2]');
+assert.equal(list.rows[1].fields['.eg-gallery-admin__thumbnail-controls'].hidden, false);
 assert.match(status.textContent, /Unsupported.*Unsaved/);
 add.handlers.click();
 assert.equal(list.rows.length, 2, 'Selecting existing media must not duplicate it.');
