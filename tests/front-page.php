@@ -18,10 +18,10 @@ function is_front_page() { return true; }
 function is_home() { return false; }
 function home_url( $path ) { return 'https://example.test/wordpress' . $path; }
 function add_query_arg( $key, $value, $url ) { return $url . '?' . $key . '=' . $value; }
-function get_option( $key ) { return 'F j, Y'; }
+function get_option( $key, $default = false ) { return $GLOBALS['options'][ $key ] ?? ( 'date_format' === $key ? 'F j, Y' : $default ); }
 function wp_timezone() { return new DateTimeZone( 'America/Toronto' ); }
 function wp_date( $format, $timestamp, $timezone ) { return ( new DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $timezone )->format( $format ); }
-function wp_get_attachment_url( $id ) { return 12 === $id ? 'https://example.test/clip.mp4' : false; }
+function wp_get_attachment_url( $id ) { return $GLOBALS['attachments'][ $id ]['url'] ?? ( 12 === $id ? 'https://example.test/clip.mp4' : false ); }
 function wp_kses_post( $value ) { return $value; }
 function wpautop( $value ) { return '<p>' . $value . '</p>'; }
 function esc_html( $value ) { return htmlspecialchars( (string) $value, ENT_QUOTES, 'UTF-8' ); }

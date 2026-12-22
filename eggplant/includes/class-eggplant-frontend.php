@@ -39,6 +39,7 @@ class Eggplant_Frontend {
       'home'     => __( 'Home', 'eggplant' ),
       'about'    => __( 'About', 'eggplant' ),
       'events'   => __( 'Upcoming Events', 'eggplant' ),
+      'gallery'  => __( 'Gallery', 'eggplant' ),
       'bookings' => __( 'Bookings', 'eggplant' ),
     );
   }

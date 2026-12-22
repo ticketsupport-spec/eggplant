@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Eggplant Event Portal
  * Description:       Transforms WordPress into an event-center portal with upcoming events, venue information, bookings, and staff management.
- * Version:           1.7.0
+ * Version:           1.8.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            ticketsupport-spec
@@ -15,7 +15,7 @@ if (!defined('WPINC')) {
   die;
 }
 
-define('EGGPLANT_VERSION', '1.7.0');
+define('EGGPLANT_VERSION', '1.8.0');
 define('EGGPLANT_DB_VERSION', '1.7.0');
 define('EGGPLANT_PLUGIN_FILE', __FILE__);
 define('EGGPLANT_PLUGIN_DIR', plugin_dir_path(__FILE__));

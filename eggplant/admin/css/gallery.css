@@ -1,0 +1,5 @@
+.eg-gallery-admin__list { max-width: 1000px; display: grid; gap: 12px; }
+.eg-gallery-admin__item { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px; margin: 0; background: #fff; border: 1px solid #c3c4c7; border-radius: 6px; }
+.eg-gallery-admin__title { flex: 1 1 200px; overflow-wrap: anywhere; }
+.eg-gallery-admin__type { color: #50575e; }
+.eg-gallery-admin__actions { display: flex; flex-wrap: wrap; gap: 6px; }
