@@ -65,6 +65,108 @@
     });
   }
 
+  const gallery = document.getElementById('eg-gallery');
+  if (gallery) {
+    const cards = Array.from(gallery.querySelectorAll('.eg-gallery-card'));
+    const filters = document.getElementById('eg-gallery-filters');
+    const status = document.getElementById('eg-gallery-status');
+    const dialog = document.getElementById('eg-gallery-dialog');
+    const photo = document.getElementById('eg-gallery-photo');
+    const video = document.getElementById('eg-gallery-video');
+    const error = document.getElementById('eg-gallery-error');
+    const previous = document.getElementById('eg-gallery-prev');
+    const next = document.getElementById('eg-gallery-next');
+    let activeLink;
+    let visibleLinks = [];
+
+    function filterGallery(filter) {
+      cards.forEach(function (card) {
+        card.hidden = filter !== 'all' && (filter === 'featured' ? card.dataset.featured !== '1' : card.dataset.type !== filter);
+      });
+      visibleLinks = cards.filter(card => !card.hidden).map(card => card.querySelector('a'));
+      status.textContent = visibleLinks.length === 0 ? status.dataset.empty
+        : (visibleLinks.length === 1 ? status.dataset.single : status.dataset.countTemplate.replace('%d', visibleLinks.length));
+      filters.querySelectorAll('button').forEach(function (button) {
+        const selected = button.dataset.filter === filter;
+        button.setAttribute('aria-pressed', String(selected));
+        button.classList.toggle('eg-portal-button--outline', !selected);
+      });
+    }
+
+    filters.hidden = false;
+    filters.addEventListener('click', function (event) {
+      const button = event.target.closest('button');
+      if (button) filterGallery(button.dataset.filter);
+    });
+    filterGallery('all');
+
+    if (typeof dialog.showModal === 'function') {
+      function clearMedia() {
+        photo.hidden = true;
+        photo.removeAttribute('src');
+        video.pause();
+        video.hidden = true;
+        video.removeAttribute('src');
+        video.removeAttribute('poster');
+        video.load();
+      }
+
+      function showMedia(link) {
+        clearMedia();
+        activeLink = link;
+        error.hidden = true;
+        document.getElementById('eg-gallery-title').textContent = link.dataset.title;
+        document.getElementById('eg-gallery-caption').textContent = link.dataset.caption;
+        document.getElementById('eg-gallery-original').href = link.href;
+        const preview = link.querySelector('img');
+        if (link.closest('figure').dataset.type === 'video') {
+          video.hidden = false;
+          if (preview) video.poster = preview.currentSrc || preview.src;
+          video.src = link.href;
+        } else {
+          photo.hidden = false;
+          photo.alt = preview ? preview.alt : link.dataset.title;
+          photo.src = link.href;
+        }
+        previous.disabled = next.disabled = visibleLinks.length < 2;
+        if (!dialog.open) dialog.showModal();
+        document.body.classList.add('eg-gallery-open');
+      }
+
+      visibleLinks.forEach(function (link) {
+        link.addEventListener('click', function (event) {
+          if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          showMedia(link);
+        });
+      });
+      function step(direction) {
+        const index = visibleLinks.indexOf(activeLink);
+        showMedia(visibleLinks[(index + direction + visibleLinks.length) % visibleLinks.length]);
+      }
+      previous.addEventListener('click', function () { step(-1); });
+      next.addEventListener('click', function () { step(1); });
+      dialog.addEventListener('keydown', function (event) {
+        // Leave arrow keys available to native video playback controls.
+        if (event.target === video || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          step(event.key === 'ArrowLeft' ? -1 : 1);
+        }
+      });
+      [photo, video].forEach(function (media) {
+        media.addEventListener('error', function () {
+          if (dialog.open && !media.hidden) error.hidden = false;
+        });
+      });
+      dialog.addEventListener('close', function () {
+        clearMedia();
+        document.body.classList.remove('eg-gallery-open');
+        if (activeLink) activeLink.focus();
+      });
+    }
+  }
+
   /* ================================================================
      CALENDAR (two floors, one event per floor per day)
   ================================================================ */

@@ -210,6 +210,83 @@ body:not(.wp-admin) {
 .eg-portal-button:hover { background: var(--eg-paper); color: var(--eg-ink); transform: translateY(-2px); text-decoration: none; }
 .eg-portal-button--outline { background: #17121a70; border-color: #ffffff56; color: var(--eg-paper); }
 .eg-portal-button--outline:hover { background: var(--eg-ink); border-color: var(--eg-brass); color: var(--eg-paper); }
+.eg-gallery-manage { margin-bottom: 1.5rem; }
+.eg-gallery-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+#eg-gallery-status { color: var(--eg-muted); margin-bottom: 1.25rem; }
+.eg-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+}
+.eg-gallery-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--eg-edge);
+  border-radius: 1.25rem;
+  background: var(--eg-surface);
+}
+.eg-gallery-card--featured { grid-column: span 2; }
+.eg-gallery-card__link { display: block; color: var(--eg-paper); }
+.eg-gallery-card__link:hover { color: var(--eg-brass); text-decoration: none; }
+.eg-gallery-card__media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: radial-gradient(ellipse at top right, #70445f, var(--eg-surface) 85%);
+}
+.eg-gallery-card--featured .eg-gallery-card__media { aspect-ratio: 16 / 9; }
+.eg-gallery-card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.eg-gallery-card__link:hover img, .eg-gallery-card__link:focus-visible img { transform: scale(1.035); }
+.eg-gallery-card__play, .eg-gallery-card__zoom, .eg-gallery-card__badge {
+  position: absolute;
+  background: #17121ae6;
+  color: var(--eg-paper);
+  border: 1px solid #ffffff56;
+  border-radius: 5rem;
+  padding: .5rem .85rem;
+  font-size: .85rem;
+}
+.eg-gallery-card__play { inset: auto auto 1rem 1rem; }
+.eg-gallery-card__zoom { inset: auto 1rem 1rem auto; }
+.eg-gallery-card__badge { inset: 1rem auto auto 1rem; background: var(--eg-brass); color: var(--eg-ink); border: 0; }
+.eg-gallery-card figcaption { padding: 1.2rem; overflow-wrap: anywhere; }
+.eg-gallery-card h2 { font: 400 clamp(1.3rem, 2.5vw, 1.8rem) / 1.2 var(--eg-display); }
+.eg-gallery-card figcaption p { margin-top: .5rem; color: var(--eg-muted); font-size: .9rem; }
+.eg-gallery-open { overflow: hidden; }
+.eg-gallery-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(1100px, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 3vw, 1.75rem);
+  overflow: auto;
+  border: 1px solid var(--eg-edge);
+  border-radius: 1.25rem;
+  color: var(--eg-paper);
+  background: var(--eg-surface);
+}
+.eg-gallery-dialog::backdrop { background: #000d; backdrop-filter: blur(8px); }
+.eg-gallery-dialog__header, .eg-gallery-dialog__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.eg-gallery-dialog__header { margin-bottom: 1rem; }
+.eg-gallery-dialog__header h2 { font: 400 1.5rem / 1.2 var(--eg-display); overflow-wrap: anywhere; }
+.eg-gallery-dialog__media { display: grid; place-items: center; background: #000; border-radius: .6rem; overflow: hidden; }
+.eg-gallery-dialog__media img, .eg-gallery-dialog__media video { display: block; width: 100%; max-height: 65vh; object-fit: contain; }
+#eg-gallery-caption { color: var(--eg-muted); margin-block: 1rem; overflow-wrap: anywhere; }
+.eg-gallery-dialog__footer { flex-wrap: wrap; }
+.eg-gallery-dialog button:disabled { opacity: .4; cursor: default; transform: none; }
+@media (max-width: 1000px) {
+  .eg-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .eg-gallery-grid { grid-template-columns: minmax(0, 1fr); }
+  .eg-gallery-card--featured { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eg-gallery-card__media img { transition: none; }
+  .eg-gallery-card__link:hover img, .eg-gallery-card__link:focus-visible img { transform: none; }
+}
 .eg-home-links, .eg-event-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

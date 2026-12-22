@@ -109,6 +109,8 @@ if ( current_user_can( 'manage_options' ) ) :
       <h1><?php echo esc_html( $pages[ $view ] ); ?></h1>
       <?php if ( 'events' === $view ) : ?>
         <p><?php esc_html_e( 'Find out what’s on and pick your next night out.', 'eggplant' ); ?></p>
+      <?php elseif ( 'gallery' === $view ) : ?>
+        <p><?php esc_html_e( 'Step inside. Explore the spaces, the details, and the moments that bring our venue to life.', 'eggplant' ); ?></p>
       <?php elseif ( 'bookings' === $view ) : ?>
         <p><?php echo ! empty( $settings['show_booking_form'] )
           ? esc_html__( 'Find an open date, choose your space, and send us a booking request.', 'eggplant' )
@@ -131,6 +133,8 @@ if ( current_user_can( 'manage_options' ) ) :
     </div>
   <?php elseif ( 'events' === $view ) : ?>
     <?php include __DIR__ . '/upcoming-events.php'; ?>
+  <?php elseif ( 'gallery' === $view ) : ?>
+    <?php include __DIR__ . '/gallery.php'; ?>
   <?php elseif ( 'bookings' === $view ) : ?>
     <?php $floors = Eggplant_Floor_Calendar::floor_names(); ?>
     <?php include __DIR__ . '/calendar.php'; ?>
