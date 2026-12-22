@@ -3,7 +3,7 @@
 class Eggplant_Gallery {
 
   public static function init(): void {
-    add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
+    add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 11 );
     add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
     add_action( 'admin_post_eggplant_save_gallery', array( __CLASS__, 'save' ) );
   }
