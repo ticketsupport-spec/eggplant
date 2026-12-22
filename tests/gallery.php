@@ -85,7 +85,7 @@ expect( false !== strpos( $page, 'A beautiful space.' ) && false === strpos( $pa
 expect( 2 === substr_count( $page, 'loading="lazy"' ) && 2 === substr_count( $page, 'sizes="' ), 'Photo and poster previews must be responsive and lazy loaded.' );
 expect( false !== strpos( $page, 'href="https://example.test/tour.mp4"' ) && false === strpos( $page, 'src="https://example.test/tour.mp4"' ), 'Video files must not be fetched on the listing, and must have a no-JavaScript fallback.' );
 expect( false !== strpos( $page, 'preload="none"' ) && false === strpos( $page, 'Manage photos &amp; videos' ), 'Visitors must not see admin controls or preload video.' );
-expect( false !== strpos( render_front_page( true, array(), 'gallery' ), 'Manage photos &amp; videos' ), 'Administrators must be able to reach media management from Gallery.' );
+expect( false !== strpos( render_front_page( true, array(), 'gallery' ), 'href="https://example.test/wordpress/wp-admin/admin.php?page=eggplant-gallery">Manage photos &amp; videos</a>' ), 'Administrators must be able to reach media management from Gallery.' );
 
 $GLOBALS['options']['eggplant_gallery'][] = array( 'id' => 24, 'featured' => false );
 $GLOBALS['options']['eggplant_gallery'][] = array( 'id' => 999, 'featured' => false );
