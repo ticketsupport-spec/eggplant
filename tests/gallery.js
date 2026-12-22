@@ -41,7 +41,10 @@ function setup(supportsDialog = true) {
     button.closest = () => button;
     return button;
   });
-  elements['eg-gallery'].querySelectorAll = () => cards;
+  const sections = [new Element(), new Element()];
+  sections[0].querySelectorAll = () => cards.slice(0, 2);
+  sections[1].querySelectorAll = () => cards.slice(2);
+  elements['eg-gallery'].querySelectorAll = selector => selector === '.eg-gallery-section' ? sections : cards;
   elements['eg-gallery-filters'].querySelectorAll = () => filters;
   const dialog = elements['eg-gallery-dialog'];
   if (supportsDialog) dialog.showModal = () => { dialog.open = true; };
@@ -50,13 +53,13 @@ function setup(supportsDialog = true) {
     EggplantData: {}, jQuery: () => { throw new Error('Unexpected AJAX or jQuery call'); }
   });
   return {
-    elements, cards, filters,
+    elements, cards, filters, sections,
     filter: index => elements['eg-gallery-filters'].handlers.click({ target: filters[index] }),
     open: index => cards[index].querySelector().handlers.click({ preventDefault() {} })
   };
 }
 
-const { elements, cards, filters, filter, open } = setup();
+const { elements, cards, filters, sections, filter, open } = setup();
 const dialog = elements['eg-gallery-dialog'];
 const photo = elements['eg-gallery-photo'];
 const video = elements['eg-gallery-video'];
@@ -81,6 +84,7 @@ assert.equal(photo.src, undefined);
 assert.equal(cards[0].querySelector().focused, true, 'Closing must restore focus to the displayed media link.');
 filter(2);
 assert.equal(status.textContent, '1 item');
+assert.equal(sections[1].hidden, true, 'Sections without matching items must be hidden.');
 open(1);
 assert.equal(video.src, '/media-1');
 assert.equal(photo.hidden, true);

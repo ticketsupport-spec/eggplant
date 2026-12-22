@@ -24,7 +24,7 @@
       let unsupported = false;
       frame.state().get('selection').each(function (attachment) {
         const media = attachment.toJSON();
-        if (media.type !== 'image' && !['video/mp4', 'video/webm', 'video/ogg'].includes(media.mime)) {
+        if (media.type !== 'image' && !['video/mp4', 'video/quicktime', 'video/webm', 'video/ogg'].includes(media.mime)) {
           unsupported = true;
           return;
         }
@@ -32,8 +32,17 @@
         const row = document.getElementById('eg-gallery-row').content.firstElementChild.cloneNode(true);
         row.querySelector('input[type="hidden"]').value = media.id;
         row.querySelector('input[type="checkbox"]').value = media.id;
+        row.querySelector('[name^="gallery_labels"]').name = 'gallery_labels[' + media.id + ']';
+        row.querySelector('[name^="gallery_sections"]').name = 'gallery_sections[' + media.id + ']';
         row.querySelector('.eg-gallery-admin__title').textContent = media.title || strings.untitled;
         row.querySelector('.eg-gallery-admin__type').textContent = media.type === 'image' ? strings.photo : strings.video;
+        const preview = media.type === 'image' ? ((media.sizes && (media.sizes.thumbnail || media.sizes.medium)) || {}).url || media.url
+          : (media.image && media.image.src);
+        if (preview) {
+          const image = row.querySelector('.eg-gallery-admin__preview img');
+          image.src = preview;
+          image.hidden = false;
+        }
         list.appendChild(row);
         changed();
       });
@@ -43,6 +52,7 @@
   });
 
   list.addEventListener('change', changed);
+  list.addEventListener('input', changed);
   list.addEventListener('click', function (event) {
     const button = event.target.closest('button');
     if (!button) return;

@@ -26,7 +26,7 @@ class Eggplant_Gallery {
       'untitled' => __( 'Untitled media', 'eggplant' ),
       'photo' => __( 'Photo', 'eggplant' ),
       'video' => __( 'Video', 'eggplant' ),
-      'unsupported' => __( 'Only images and MP4, WebM, or Ogg videos can be added.', 'eggplant' ),
+      'unsupported' => __( 'Only images and MP4, MOV, WebM, or Ogg videos can be added.', 'eggplant' ),
       'unsaved' => __( 'Unsaved changes. Save Gallery to publish your changes.', 'eggplant' ),
     ) );
   }
@@ -38,7 +38,7 @@ class Eggplant_Gallery {
     }
     $mime = get_post_mime_type( $id );
     $type = wp_attachment_is_image( $id ) ? 'photo'
-      : ( in_array( $mime, array( 'video/mp4', 'video/webm', 'video/ogg' ), true ) ? 'video' : '' );
+      : ( in_array( $mime, array( 'video/mp4', 'video/quicktime', 'video/webm', 'video/ogg' ), true ) ? 'video' : '' );
     $url = wp_get_attachment_url( $id );
     if ( ! $type || ! $url ) {
       return null;
@@ -59,6 +59,11 @@ class Eggplant_Gallery {
       $item = self::attachment( (int) $entry['id'] );
       if ( $item ) {
         $item['featured'] = ! empty( $entry['featured'] );
+        $item['label'] = $entry['label'] ?? '';
+        $item['section'] = $entry['section'] ?? '';
+        $item['media_title'] = $item['title'];
+        $item['title'] = '' !== $item['label'] ? $item['label']
+          : ( 'video' === $item['type'] ? __( 'Video', 'eggplant' ) : __( 'Photo', 'eggplant' ) );
         $items[] = $item;
       }
     }
@@ -72,16 +77,28 @@ class Eggplant_Gallery {
     check_admin_referer( 'eggplant_save_gallery' );
     $ids = $_POST['gallery_ids'] ?? array();
     $featured = $_POST['featured_ids'] ?? array();
-    if ( ! is_array( $ids ) || ! is_array( $featured ) ) {
+    $labels = $_POST['gallery_labels'] ?? array();
+    $sections = $_POST['gallery_sections'] ?? array();
+    if ( ! is_array( $ids ) || ! is_array( $featured ) || ! is_array( $labels ) || ! is_array( $sections ) ) {
       wp_die( esc_html__( 'Invalid gallery selection.', 'eggplant' ), '', array( 'response' => 400 ) );
     }
     $entries = array();
     foreach ( $ids as $id ) {
       if ( ! is_scalar( $id ) || ! ctype_digit( (string) $id ) || ! self::attachment( (int) $id ) ) {
-        wp_die( esc_html__( 'A selected file is missing or unsupported. Choose images or MP4, WebM, or Ogg videos.', 'eggplant' ), '', array( 'response' => 400 ) );
+        wp_die( esc_html__( 'A selected file is missing or unsupported. Choose images or MP4, MOV, WebM, or Ogg videos.', 'eggplant' ), '', array( 'response' => 400 ) );
       }
       $id = (int) $id;
-      $entries[ $id ] = array( 'id' => $id, 'featured' => in_array( (string) $id, $featured, true ) );
+      $label = $labels[ $id ] ?? '';
+      $section = $sections[ $id ] ?? '';
+      if ( ! is_string( $label ) || ! is_string( $section ) ) {
+        wp_die( esc_html__( 'Invalid gallery labels or sections.', 'eggplant' ), '', array( 'response' => 400 ) );
+      }
+      $entries[ $id ] = array(
+        'id' => $id,
+        'featured' => in_array( (string) $id, $featured, true ),
+        'label' => sanitize_text_field( wp_unslash( $label ) ),
+        'section' => sanitize_text_field( wp_unslash( $section ) ),
+      );
     }
     $entries = array_values( $entries );
     if ( ! update_option( 'eggplant_gallery', $entries, false ) && get_option( 'eggplant_gallery' ) !== $entries ) {
@@ -96,8 +113,23 @@ class Eggplant_Gallery {
     ?>
     <li class="eg-gallery-admin__item">
       <input type="hidden" name="gallery_ids[]" value="<?php echo esc_attr( $id ); ?>">
-      <strong class="eg-gallery-admin__title"><?php echo esc_html( $item['title'] ?? '' ); ?></strong>
-      <span class="eg-gallery-admin__type"><?php echo esc_html( isset( $item['type'] ) && 'video' === $item['type'] ? __( 'Video', 'eggplant' ) : __( 'Photo', 'eggplant' ) ); ?></span>
+      <div class="eg-gallery-admin__preview">
+        <?php if ( ! empty( $item['poster_id'] ) ) : ?>
+          <?php echo wp_get_attachment_image( $item['poster_id'], 'thumbnail', false, array( 'alt' => '', 'loading' => 'lazy' ) ); ?>
+        <?php else : ?>
+          <img alt="" hidden>
+        <?php endif; ?>
+      </div>
+      <div class="eg-gallery-admin__details">
+        <strong class="eg-gallery-admin__title"><?php echo esc_html( $item['media_title'] ?? '' ); ?></strong>
+        <span class="eg-gallery-admin__type"><?php echo esc_html( isset( $item['type'] ) && 'video' === $item['type'] ? __( 'Video', 'eggplant' ) : __( 'Photo', 'eggplant' ) ); ?></span>
+        <label><?php esc_html_e( 'Gallery title', 'eggplant' ); ?>
+          <input type="text" name="gallery_labels[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $item['label'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Optional public title', 'eggplant' ); ?>">
+        </label>
+        <label><?php esc_html_e( 'Section', 'eggplant' ); ?>
+          <input type="text" name="gallery_sections[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $item['section'] ?? '' ); ?>" list="eg-gallery-sections" placeholder="<?php esc_attr_e( 'e.g. Upstairs', 'eggplant' ); ?>">
+        </label>
+      </div>
       <label><input type="checkbox" name="featured_ids[]" value="<?php echo esc_attr( $id ); ?>" <?php checked( ! empty( $item['featured'] ) ); ?>> <?php esc_html_e( 'Featured', 'eggplant' ); ?></label>
       <div class="eg-gallery-admin__actions">
         <button type="button" class="button" data-move="-1"><?php esc_html_e( 'Move up', 'eggplant' ); ?></button>
@@ -118,14 +150,19 @@ class Eggplant_Gallery {
       <?php if ( isset( $_GET['saved'] ) && '1' === $_GET['saved'] ) : ?>
         <div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Gallery saved.', 'eggplant' ); ?></p></div>
       <?php endif; ?>
-      <p><?php esc_html_e( 'Upload or choose photos and videos, feature your key media, and arrange the display order. Featured items appear first. Removing an item here does not delete its Media Library file.', 'eggplant' ); ?></p>
-      <p><?php esc_html_e( 'Edit titles, image alt text, and captions in the Media Library. Videos support MP4, WebM, and Ogg; upload limits follow your WordPress settings. A video uses its featured image as a preview when available.', 'eggplant' ); ?></p>
+      <p><?php esc_html_e( 'Add titles and matching section names to organize your gallery. Sections appear in the order of their first item; featured items appear first within each section. Removing an item does not delete its Media Library file.', 'eggplant' ); ?></p>
+      <p><?php esc_html_e( 'Only gallery titles are shown publicly; blank titles display as Photo or Video. Edit image alt text and captions in the Media Library. Videos support MP4, MOV, WebM, and Ogg, subject to browser codec support and WordPress upload settings. MP4 is recommended for broadest playback. A video uses its featured image as a preview when available.', 'eggplant' ); ?></p>
       <p><a href="<?php echo esc_url( Eggplant_Frontend::portal_url( 'gallery' ) ); ?>"><?php esc_html_e( 'View public gallery', 'eggplant' ); ?></a></p>
       <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="eg-gallery-admin">
         <input type="hidden" name="action" value="eggplant_save_gallery">
         <?php wp_nonce_field( 'eggplant_save_gallery' ); ?>
         <button type="button" class="button button-secondary" id="eg-gallery-add"><?php esc_html_e( 'Upload / Choose Photos & Videos', 'eggplant' ); ?></button>
         <p id="eg-gallery-admin-status" role="status" aria-live="polite"></p>
+        <datalist id="eg-gallery-sections">
+          <?php foreach ( array_unique( array_filter( array_column( self::items(), 'section' ) ) ) as $section ) : ?>
+            <option value="<?php echo esc_attr( $section ); ?>"></option>
+          <?php endforeach; ?>
+        </datalist>
         <ul class="eg-gallery-admin__list" id="eg-gallery-items">
           <?php foreach ( self::items() as $item ) { self::admin_row( $item ); } ?>
         </ul>

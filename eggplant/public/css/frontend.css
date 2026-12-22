@@ -213,6 +213,9 @@ body:not(.wp-admin) {
 .eg-gallery-manage { margin-bottom: 1.5rem; }
 .eg-gallery-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
 #eg-gallery-status { color: var(--eg-muted); margin-bottom: 1.25rem; }
+.eg-gallery-section + .eg-gallery-section { margin-top: clamp(2rem, 5vw, 4rem); }
+.eg-gallery-section[hidden], .eg-gallery-card[hidden] { display: none; }
+.eg-gallery-section > h2 { margin: 0 0 1rem; font: 400 clamp(1.7rem, 3vw, 2.4rem) / 1.2 var(--eg-display); overflow-wrap: anywhere; }
 .eg-gallery-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -246,12 +249,13 @@ body:not(.wp-admin) {
   padding: .5rem .85rem;
   font-size: .85rem;
 }
-.eg-gallery-card__play { inset: auto auto 1rem 1rem; }
-.eg-gallery-card__zoom { inset: auto 1rem 1rem auto; }
+.eg-gallery-card__play { inset: 1rem 1rem auto auto; }
+.eg-gallery-card__zoom { inset: 1rem 1rem auto auto; }
 .eg-gallery-card__badge { inset: 1rem auto auto 1rem; background: var(--eg-brass); color: var(--eg-ink); border: 0; }
+.eg-gallery-card__overlay { position: absolute; inset: auto 0 0; padding: 3rem 1.2rem 1.2rem; background: linear-gradient(transparent, #100c10ee); color: #fff; overflow-wrap: anywhere; }
+.eg-gallery-card__heading { font: 400 clamp(1.3rem, 2.5vw, 1.8rem) / 1.2 var(--eg-display); }
 .eg-gallery-card figcaption { padding: 1.2rem; overflow-wrap: anywhere; }
-.eg-gallery-card h2 { font: 400 clamp(1.3rem, 2.5vw, 1.8rem) / 1.2 var(--eg-display); }
-.eg-gallery-card figcaption p { margin-top: .5rem; color: var(--eg-muted); font-size: .9rem; }
+.eg-gallery-card figcaption p { color: var(--eg-muted); font-size: .9rem; }
 .eg-gallery-open { overflow: hidden; }
 .eg-gallery-dialog {
   position: fixed;
