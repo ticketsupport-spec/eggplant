@@ -5,7 +5,14 @@ if ( ! defined( 'WPINC' ) ) {
 }
 $gallery_items = Eggplant_Gallery::items();
 $featured_items = array_filter( $gallery_items, static function ( $item ) { return $item['featured']; } );
-$gallery_items = array_merge( $featured_items, array_filter( $gallery_items, static function ( $item ) { return ! $item['featured']; } ) );
+$sections = array();
+foreach ( $gallery_items as $item ) {
+  $key = 'section:' . $item['section'];
+  if ( ! isset( $sections[ $key ] ) ) {
+    $sections[ $key ] = array( 'title' => $item['section'], 'items' => array() );
+  }
+  $sections[ $key ]['items'][] = $item;
+}
 ?>
 <?php if ( current_user_can( 'manage_options' ) ) : ?>
   <p class="eg-gallery-manage"><a class="eg-portal-button eg-portal-button--outline" href="<?php echo esc_url( admin_url( 'admin.php?page=eggplant-gallery' ) ); ?>"><?php esc_html_e( 'Manage photos & videos', 'eggplant' ); ?></a></p>
@@ -27,8 +34,15 @@ $gallery_items = array_merge( $featured_items, array_filter( $gallery_items, sta
       <?php endif; ?>
     </div>
     <p id="eg-gallery-status" role="status" aria-live="polite" data-count-template="<?php esc_attr_e( '%d items', 'eggplant' ); ?>" data-single="<?php esc_attr_e( '1 item', 'eggplant' ); ?>" data-empty="<?php esc_attr_e( 'No media in this category yet.', 'eggplant' ); ?>"></p>
-    <div class="eg-gallery-grid">
-      <?php foreach ( $gallery_items as $item ) : ?>
+    <?php foreach ( $sections as $section ) : ?>
+      <?php $section_items = array_merge(
+        array_filter( $section['items'], static function ( $item ) { return $item['featured']; } ),
+        array_filter( $section['items'], static function ( $item ) { return ! $item['featured']; } )
+      ); ?>
+      <section class="eg-gallery-section">
+        <h2><?php echo esc_html( '' !== $section['title'] ? $section['title'] : __( 'Gallery', 'eggplant' ) ); ?></h2>
+        <div class="eg-gallery-grid">
+      <?php foreach ( $section_items as $item ) : ?>
         <figure class="eg-gallery-card<?php echo $item['featured'] ? ' eg-gallery-card--featured' : ''; ?>" data-type="<?php echo esc_attr( $item['type'] ); ?>" data-featured="<?php echo $item['featured'] ? '1' : '0'; ?>">
           <a class="eg-gallery-card__link" href="<?php echo esc_url( $item['url'] ); ?>" data-title="<?php echo esc_attr( $item['title'] ); ?>" data-caption="<?php echo esc_attr( $item['caption'] ); ?>"
              aria-label="<?php echo esc_attr( sprintf( 'video' === $item['type'] ? __( 'Watch video: %s', 'eggplant' ) : __( 'View photo: %s', 'eggplant' ), $item['title'] ) ); ?>">
@@ -42,12 +56,15 @@ $gallery_items = array_merge( $featured_items, array_filter( $gallery_items, sta
                 <span class="eg-gallery-card__zoom" aria-hidden="true">&nearr;</span>
               <?php endif; ?>
               <?php if ( $item['featured'] ) : ?><span class="eg-gallery-card__badge"><?php esc_html_e( 'Featured', 'eggplant' ); ?></span><?php endif; ?>
+              <span class="eg-gallery-card__overlay"><span class="eg-gallery-card__heading"><?php echo esc_html( $item['title'] ); ?></span></span>
             </div>
           </a>
-          <figcaption><h2><?php echo esc_html( $item['title'] ); ?></h2><?php if ( $item['caption'] ) : ?><p><?php echo esc_html( $item['caption'] ); ?></p><?php endif; ?></figcaption>
+          <?php if ( $item['caption'] ) : ?><figcaption><p><?php echo esc_html( $item['caption'] ); ?></p></figcaption><?php endif; ?>
         </figure>
       <?php endforeach; ?>
-    </div>
+        </div>
+      </section>
+    <?php endforeach; ?>
     <dialog class="eg-gallery-dialog" id="eg-gallery-dialog" aria-labelledby="eg-gallery-title">
       <div class="eg-gallery-dialog__header">
         <h2 id="eg-gallery-title" aria-live="polite"></h2>
@@ -58,7 +75,7 @@ $gallery_items = array_merge( $featured_items, array_filter( $gallery_items, sta
         <video id="eg-gallery-video" controls playsinline preload="none" hidden></video>
       </div>
       <p id="eg-gallery-caption"></p>
-      <p id="eg-gallery-error" role="status" hidden><?php esc_html_e( 'This media could not be loaded. Please use the original file link below.', 'eggplant' ); ?></p>
+      <p id="eg-gallery-error" role="status" hidden><?php esc_html_e( 'This media could not be played or loaded in your browser. Try the original file link below; MOV videos may need a compatible player.', 'eggplant' ); ?></p>
       <div class="eg-gallery-dialog__footer">
         <button type="button" class="eg-portal-button eg-portal-button--outline" id="eg-gallery-prev"><?php esc_html_e( 'Previous', 'eggplant' ); ?></button>
         <a id="eg-gallery-original"><?php esc_html_e( 'Open original file', 'eggplant' ); ?></a>

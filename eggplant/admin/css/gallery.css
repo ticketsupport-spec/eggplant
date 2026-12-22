@@ -1,5 +1,11 @@
-.eg-gallery-admin__list { max-width: 1000px; display: grid; gap: 12px; }
+.eg-gallery-admin__list { max-width: 1100px; display: grid; gap: 12px; }
 .eg-gallery-admin__item { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px; margin: 0; background: #fff; border: 1px solid #c3c4c7; border-radius: 6px; }
-.eg-gallery-admin__title { flex: 1 1 200px; overflow-wrap: anywhere; }
+.eg-gallery-admin__preview { width: 120px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; background: #e5e5e5; }
+.eg-gallery-admin__preview img { width: 100%; height: 100%; object-fit: cover; }
+.eg-gallery-admin__preview img[hidden] { display: none; }
+.eg-gallery-admin__details { flex: 1 1 250px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: center; }
+.eg-gallery-admin__details label { display: grid; gap: 4px; }
+.eg-gallery-admin__details input { width: 100%; }
+.eg-gallery-admin__title { overflow-wrap: anywhere; }
 .eg-gallery-admin__type { color: #50575e; }
 .eg-gallery-admin__actions { display: flex; flex-wrap: wrap; gap: 6px; }

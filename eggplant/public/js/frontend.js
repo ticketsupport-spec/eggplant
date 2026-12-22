@@ -68,6 +68,7 @@
   const gallery = document.getElementById('eg-gallery');
   if (gallery) {
     const cards = Array.from(gallery.querySelectorAll('.eg-gallery-card'));
+    const sections = Array.from(gallery.querySelectorAll('.eg-gallery-section'));
     const filters = document.getElementById('eg-gallery-filters');
     const status = document.getElementById('eg-gallery-status');
     const dialog = document.getElementById('eg-gallery-dialog');
@@ -82,6 +83,9 @@
     function filterGallery(filter) {
       cards.forEach(function (card) {
         card.hidden = filter !== 'all' && (filter === 'featured' ? card.dataset.featured !== '1' : card.dataset.type !== filter);
+      });
+      sections.forEach(function (section) {
+        section.hidden = !Array.from(section.querySelectorAll('.eg-gallery-card')).some(card => !card.hidden);
       });
       visibleLinks = cards.filter(card => !card.hidden).map(card => card.querySelector('a'));
       status.textContent = visibleLinks.length === 0 ? status.dataset.empty

@@ -35,12 +35,13 @@ A WordPress plugin that gives your venue a homepage, About page, Upcoming Events
 
 ## Facility Gallery
 
-- Open **Event Portal → Gallery** to upload or select facility photos and MP4, WebM, or Ogg videos using the WordPress Media Library. Upload limits follow your WordPress settings.
-- Mark key photos or videos **Featured**, reorder items with **Move up / Move down**, and click **Save Gallery** to publish. Featured media appears first and uses larger cards. Removing an item from the gallery leaves its original file in the Media Library.
-- Edit media titles, image alt text, and captions in the Media Library. Video featured images are used as preview posters when available; otherwise a styled play card is shown.
+- Open **Event Portal → Gallery** to upload or select facility photos and MP4, MOV, WebM, or Ogg videos using the WordPress Media Library. Upload limits and allowed file types follow your WordPress settings. Playback depends on the browser and the video's codecs; MP4 is recommended for broad compatibility. MOV files that cannot play can be opened via the original file link.
+- Add an optional **Gallery title** and **Section** to each preview. Matching section names group items together; sections appear in the order of their first item. Only gallery titles are displayed publicly, not Media Library filenames or titles; an unlabeled item displays as Photo or Video.
+- Mark key photos or videos **Featured**, reorder items with **Move up / Move down**, and click **Save Gallery** to publish. Featured media appears first within its section and uses larger cards. Removing an item from the gallery leaves its original file in the Media Library.
+- Edit image alt text and captions in the Media Library. Video featured images are used as preview posters when available; otherwise a styled play card is shown.
 - **Gallery** appears in public navigation without creating a WordPress page. Visitors can filter photos, videos, and highlights, and open a keyboard-accessible viewer with Previous / Next controls (or arrow keys) and Escape to close. Images use responsive WordPress thumbnails and native lazy loading; original photos and video files load only when opened. Without JavaScript, media links still open the original files.
 
-Run the standalone regressions with `php tests/front-page.php`, `php tests/gallery.php`, `php tests/time-slots.php` (requires `pdo_sqlite`), `node tests/gallery.js`, `node tests/time-slots-admin.js`, and `node tests/availability-calendar.js`.
+Run the standalone regressions with `php tests/front-page.php`, `php tests/gallery.php`, `php tests/time-slots.php` (requires `pdo_sqlite`), `node tests/gallery.js`, `node tests/gallery-admin.js`, `node tests/time-slots-admin.js`, and `node tests/availability-calendar.js`.
 
 ## Staff Clock and Payroll
 
